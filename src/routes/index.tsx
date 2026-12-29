@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { canViewLead, extraFeatures, featureText, isDemoCode, languages, leadsPerDay, monthlyRevenue, planNames, prices, sampleSubscribers, scriptsPerMonth, t, type CopyKey, type Language } from '@/lib/content';
 import { leads, leadInsight, leadOpener, leadTitle, scriptFor } from '@/lib/leads';
+import logoAsset from '@/assets/leadgen-logo.png.asset.json';
 
 export const Route = createFileRoute('/')({
  validateSearch: (s: Record<string, unknown>): { q?: string; category?: string; billing?: string } => ({ ...(typeof s['q'] === 'string' ? {q:s['q']} : {}), ...(typeof s['category'] === 'string' ? {category:s['category']} : {}), ...(typeof s['billing'] === 'string' ? {billing:s['billing']} : {}) }),
@@ -42,7 +43,7 @@ function Index() {
  const modalTitle = modal === 'login' ? tr('demoAccess') : modal === 'video' ? tr('studio') : modal === 'dashboard' ? tr('dashboard') : modal === 'source' ? tr('source') : modal === 'install' ? tr('install') : modal ? tr(modal) : '';
  return <div className="app-shell">
   <header className="site-header"><div className="header-inner">
-   <a className="brand" href="#top" aria-label="AI LeadGen Pro"><span className="brand-icon"><Zap size={22} fill="currentColor" /></span><span>AI LeadGen <b>Pro</b><small>{tr('brand')}</small></span></a>
+   <a className="brand" href="#top" aria-label="AI LeadGen Pro"><img className="header-logo" src={logoAsset.url} alt="AI 獲客神隊友 logo" width={56} height={56} fetchPriority="high" /><span>AI LeadGen <b>Pro</b><small>{tr('brand')}</small></span></a>
    <nav className="desktop-nav" aria-label={tr('radar')}><a href="#buyers">{tr('radar')}</a><button onClick={()=>setModal(vip?'video':'login')}>{tr('video')}<span className="mini-vip">VIP</span></button><a href="#pricing">{tr('pricing')}</a></nav>
    <div className="header-actions"><DropdownMenu><DropdownMenuTrigger className="language-button" aria-label="Language"><Globe2 size={16}/><span>{languages[lang]}</span><ChevronDown size={12}/></DropdownMenuTrigger><DropdownMenuContent align="end">{languages.map((label,i)=><DropdownMenuItem key={label} onClick={()=>{setLang(i as Language);setCopied(null);}}>{label}{lang===i&&<Check size={14}/>}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu><button className="install-button" aria-label={tr('install')} onClick={install}><Download size={15}/><span>{tr('install')}</span></button><button className="login-button" aria-label={vip?tr('dashboard'):tr('login')} disabled={!hydrated} onClick={()=>setModal(vip?'dashboard':'login')}><Users size={15}/><span>{vip?tr('dashboard'):tr('login')}</span></button></div>
   </div></header>
