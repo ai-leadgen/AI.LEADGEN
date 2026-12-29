@@ -101,6 +101,18 @@ export const copy = {
  remindOn: text('提醒日','提醒日','Reminder','通知日','알림일'),
  cancelShort: text('取消續訂','取消续订','Cancel renewal','更新を取消','갱신 취소'),
  canceledShort: text('已取消','已取消','Canceled','取消済み','취소됨'),
+ liveAi: text('即時 AI 生成 · 會員專屬','实时 AI 生成 · 会员专属','Live AI writing · members only','リアルタイム AI 生成 · 会員限定','실시간 AI 생성 · 회원 전용'),
+ memberTitle: text('登入會員，啟用即時 AI 生成','登录会员，启用实时 AI 生成','Sign in to switch on live AI writing','ログインしてリアルタイム AI 生成を有効に','로그인하고 실시간 AI 생성을 켜세요'),
+ memberHint: text('未登入時使用內建模板腳本。','未登录时使用内置模板脚本。','Without sign-in, scripts come from built-in templates.','未ログイン時は内蔵テンプレートを使用します。','로그인하지 않으면 내장 템플릿을 사용합니다.'),
+ email: text('電子郵件','电子邮箱','Email','メールアドレス','이메일'),
+ password: text('密碼（至少 6 碼）','密码（至少 6 位）','Password (6+ characters)','パスワード（6 文字以上）','비밀번호 (6자 이상)'),
+ signIn: text('登入','登录','Sign in','ログイン','로그인'),
+ signUp: text('註冊新會員','注册新会员','Create account','新規登録','회원가입'),
+ signOut: text('登出','退出登录','Sign out','ログアウト','로그아웃'),
+ checkEmail: text('確認信已寄出，請到信箱點擊連結完成註冊。','确认邮件已发送，请到邮箱点击链接完成注册。','Confirmation email sent. Click the link in your inbox to finish.','確認メールを送信しました。リンクをクリックしてください。','확인 메일을 보냈습니다. 메일의 링크를 눌러 주세요.'),
+ authFail: text('登入失敗，請確認帳號與密碼。','登录失败，请确认账号与密码。','That didn’t work. Check your email and password.','ログインできません。入力内容をご確認ください。','로그인에 실패했습니다. 이메일과 비밀번호를 확인하세요.'),
+ aiFail: text('AI 暫時無法生成，請稍後再試。','AI 暂时无法生成，请稍后再试。','The AI couldn’t write a script just now. Please try again.','AI が台本を生成できませんでした。もう一度お試しください。','AI가 스크립트를 만들지 못했습니다. 다시 시도해 주세요.'),
+ aiCredits: text('AI 額度不足，暫時無法生成。','AI 额度不足，暂时无法生成。','AI usage has run out, so scripts can’t be written right now.','AI の利用枠が不足しています。','AI 사용량이 부족합니다.'),
 } as const;
 export type CopyKey = keyof typeof copy;
 export function t(key: CopyKey, language: Language): string { return copy[key][language]; }

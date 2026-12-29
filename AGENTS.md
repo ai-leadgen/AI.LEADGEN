@@ -32,4 +32,5 @@ use the editor.
 ## Project architecture
 - Use TanStack Start with shared typed translation and demo-data modules; keep demo content explicitly separate from future live integrations.
 - VIP demo state is intentionally a browser-only preview, never authorization for real leads, billing, or admin data.
+- Live AI calls run only in server functions behind requireSupabaseAuth (Lovable Cloud email sign-in), because each call bills the workspace; the VIP demo code never gates them. Signed-out visitors get the template fallback.
 - PWA installation is manifest-only; no offline service worker is requested.

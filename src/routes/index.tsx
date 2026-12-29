@@ -1,10 +1,14 @@
+import { useMutation } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, AudioLines, BadgeCheck, BellRing, BriefcaseBusiness, Check, ChevronDown, CircleCheck, Clapperboard, Copy, Download, Flame, Globe2, Lightbulb, LoaderCircle, LockKeyhole, LogOut, MessageCircle, Play, Search, ShieldCheck, Sparkles, Target, TrendingUp, Users, Zap } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { canViewLead, featureText, isDemoCode, languages, monthlyRevenue, planFeatures, planNames, prices, reminderDate, sampleMembers, sampleSubscribers, t, type CopyKey, type Language } from '@/lib/content';
-import { keywordLeads, leads, leadView, videoScript, type LeadView } from '@/lib/leads';
+import { keywordLeads, leads, leadView, videoScript, type LeadView, type ScriptPart } from '@/lib/leads';
+import { generateVideoScript } from '@/lib/video-script.functions';
+import { supabase } from '@/integrations/supabase/client';
 import logoAsset from '@/assets/leadgen-logo.png.asset.json';
 
 export const Route = createFileRoute('/')({
@@ -23,6 +27,7 @@ const locales = ['zh-TW', 'zh-CN', 'en-US', 'ja-JP', 'ko-KR'];
 const agoLabels = ['分鐘前', '分钟前', 'min ago', '分前', '분 전'];
 const currency = (amount: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
 const SCRIPT_COPY_ID = -1;
+const VIP_KEY = 'leadgen-vip-demo';
 
 function Index() {
   const [lang, setLang] = useState<Language>(0);
@@ -35,7 +40,11 @@ function Index() {
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const [topic, setTopic] = useState('');
   const [generated, setGenerated] = useState<{ topic: string; seed: number } | null>(null);
-  const [generating, setGenerating] = useState(false);
+  const [aiScript, setAiScript] = useState<ScriptPart[] | null>(null);
+  const [templateLoading, setTemplateLoading] = useState(false);
+  const [member, setMember] = useState<string | null>(null);
+  const [authForm, setAuthForm] = useState({ email: '', password: '' });
+  const [authBusy, setAuthBusy] = useState(false);
   const [canceled, setCanceled] = useState<number[]>([]);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -49,11 +58,21 @@ function Index() {
   const q = (search.q ?? '').trim();
   const matched = leads.map(lead => leadView(lead, lang)).filter(lead => (category === -1 || lead.category === category) && `${lead.title} ${lead.insight}`.toLowerCase().includes(q.toLowerCase()));
   const visible = [...keywordLeads(q, lang), ...matched];
-  const script = generated ? videoScript(generated.topic, lang, generated.seed) : [];
+  const script = aiScript ?? (generated ? videoScript(generated.topic, lang, generated.seed) : []);
+  // Live AI writing runs on the server for signed-in members only.
+  const writeScript = useServerFn(generateVideoScript);
+  const liveScript = useMutation({
+    mutationFn: (value: string) => writeScript({ data: { topic: value, lang } }),
+    onSuccess: result => { if (result.error) notify(tr(result.error === 'credits' ? 'aiCredits' : 'aiFail'), false); else setAiScript(result.parts); },
+    onError: () => notify(tr('aiFail'), false),
+  });
+  const generating = templateLoading || liveScript.isPending;
   const mrr = prices.reduce((sum, price, i) => sum + monthlyRevenue(price, sampleSubscribers[i] ?? 0, i >= 4), 0);
 
   useEffect(() => {
     setHydrated(true);
+    setVip(sessionStorage.getItem(VIP_KEY) === '1');
+    void supabase.auth.getUser().then(({ data }) => setMember(data.user?.email ?? null));
     const listener = (e: Event) => { e.preventDefault(); setInstallEvent(e as InstallEvent); };
     window.addEventListener('beforeinstallprompt', listener);
     return () => { window.removeEventListener('beforeinstallprompt', listener); window.clearTimeout(toastTimer.current); window.clearTimeout(scriptTimer.current); };
@@ -78,16 +97,36 @@ function Index() {
   function generate() {
     const value = topic.trim();
     if (!value || generating) return;
+    if (member) return liveScript.mutate(value);
+    setAiScript(null);
     seed.current += seed.current === 0 ? 1 + Math.floor(Math.random() * 6) : 1;
     const next = { topic: value, seed: seed.current };
-    setGenerating(true);
-    scriptTimer.current = window.setTimeout(() => { setGenerated(next); setGenerating(false); }, 900);
+    setTemplateLoading(true);
+    scriptTimer.current = window.setTimeout(() => { setGenerated(next); setTemplateLoading(false); }, 900);
   }
+  function unlockVip(on: boolean) {
+    setVip(on);
+    if (on) sessionStorage.setItem(VIP_KEY, '1'); else sessionStorage.removeItem(VIP_KEY);
+  }
+  async function authenticate(mode: 'signIn' | 'signUp') {
+    if (!authForm.email.trim() || authForm.password.length < 6) return notify(tr('authFail'), false);
+    setAuthBusy(true);
+    const credentials = { email: authForm.email.trim(), password: authForm.password };
+    const { data, error: failure } = mode === 'signIn'
+      ? await supabase.auth.signInWithPassword(credentials)
+      : await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin } });
+    setAuthBusy(false);
+    if (failure) return notify(tr('authFail'), false);
+    if (!data.session) return notify(tr('checkEmail'), true);
+    setMember(data.user?.email ?? null);
+    setAuthForm({ email: '', password: '' });
+  }
+  async function signOut() { await supabase.auth.signOut(); setMember(null); setAiScript(null); }
   const packText = (lead: LeadView) => `${lead.title}\n\n【${tr('insight')}】\n${lead.insight}\n\n【${tr('opener')}】\n${lead.opener}`;
   const scriptText = () => script.map(part => `【${tr(part.key)}】\n${tr('shot')}：${part.shot}\n${part.line}`).join('\n\n');
   const formatDate = (date: Date) => date.toLocaleDateString(locales[lang], { month: 'short', day: 'numeric' });
   const modalTitle = modal === 'login' ? tr('demoAccess') : modal === 'video' ? tr('studio') : modal === 'dashboard' ? `👑 ${tr('dashboard')}` : modal === 'install' ? tr('install') : modal ? tr(modal) : '';
-  const modalNote = modal === 'login' ? tr('demoDesc') : modal === 'dashboard' ? tr('demoNotice') : modal === 'video' ? tr('template') : modal === 'terms' || modal === 'privacy' || modal === 'refund' ? tr('legalDraft') : '';
+  const modalNote = modal === 'login' ? tr('demoDesc') : modal === 'dashboard' ? tr('demoNotice') : modal === 'video' ? tr(member ? 'liveAi' : 'template') : modal === 'terms' || modal === 'privacy' || modal === 'refund' ? tr('legalDraft') : '';
 
   const leadCard = (lead: LeadView) => {
     const locked = !canViewLead(lead.rank, vip);
@@ -165,7 +204,7 @@ function Index() {
       <DialogContent closeLabel={tr('close')} className={`app-dialog ${modal === 'dashboard' ? 'dashboard-dialog' : ''}`}>
         <DialogTitle className="dialog-title">{modalTitle}</DialogTitle>
         <DialogDescription>{modalNote}</DialogDescription>
-        {modal === 'login' && <form onSubmit={e => { e.preventDefault(); if (isDemoCode(code)) { setVip(true); setError(false); setModal('dashboard'); } else setError(true); }}>
+        {modal === 'login' && <form onSubmit={e => { e.preventDefault(); if (isDemoCode(code)) { unlockVip(true); setError(false); setModal('dashboard'); } else setError(true); }}>
           <div className="demo-lock"><LockKeyhole size={29} /></div>
           <label className="input-label" htmlFor="vip-code">{tr('code')}</label>
           <input id="vip-code" className="dialog-input" placeholder="VIP888" value={code} onChange={e => { setCode(e.target.value); setError(false); }} autoComplete="off" />
@@ -180,10 +219,19 @@ function Index() {
             <button className="button-gold dialog-submit" type="submit" disabled={generating}>{generating ? <LoaderCircle className="spin" size={16} /> : <Sparkles size={16} />}{tr(generating ? 'generating' : 'generate')}</button>
           </form>
           {generating && <div className="script-loading" role="status" aria-label={tr('generating')}><i /><i /><i /></div>}
-          {!generating && generated && <div className="script-output" data-testid="script-output">
+          {!generating && script.length > 0 && <div className="script-output" data-testid="script-output">
             {script.map(part => <div key={part.key}><strong>{tr(part.key)}</strong><p>{part.line}</p><span className="shot-note"><Clapperboard size={13} /><b>{tr('shot')}：</b>{part.shot}</span></div>)}
             <button type="button" className="button-gold" onClick={() => copyText(scriptText(), SCRIPT_COPY_ID)}>{copied === SCRIPT_COPY_ID ? <Check size={15} /> : <Copy size={15} />}{tr('copyScript')}</button>
           </div>}
+          {member
+            ? <p className="member-row"><CircleCheck size={14} />{member}<button type="button" onClick={signOut}>{tr('signOut')}</button></p>
+            : <form className="member-box" onSubmit={e => { e.preventDefault(); void authenticate('signIn'); }}>
+              <strong><Sparkles size={14} />{tr('memberTitle')}</strong>
+              <small>{tr('memberHint')}</small>
+              <input className="dialog-input" type="email" aria-label={tr('email')} placeholder={tr('email')} autoComplete="email" value={authForm.email} onChange={e => setAuthForm(form => ({ ...form, email: e.target.value }))} />
+              <input className="dialog-input" type="password" aria-label={tr('password')} placeholder={tr('password')} autoComplete="current-password" value={authForm.password} onChange={e => setAuthForm(form => ({ ...form, password: e.target.value }))} />
+              <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('signIn')}</button><button className="button-outline" type="button" disabled={authBusy} onClick={() => void authenticate('signUp')}>{tr('signUp')}</button></div>
+            </form>}
         </div>}
         {modal === 'dashboard' && <div>
           <div className="finance-stats"><div><span>MRR · USD</span><strong>{currency(mrr)}</strong></div><div><span>ARR · USD</span><strong>{currency(mrr * 12)}</strong></div><div><span>{tr('active')}</span><strong>{sampleSubscribers.reduce((a, b) => a + b, 0)}</strong></div></div>
@@ -197,7 +245,7 @@ function Index() {
           </li>; })}</ul>
           {canceled.length > 0 && <p className="success-message" role="status">{tr('canceled')}</p>}
           <div className="cron-row"><span><Zap size={16} />{tr('cron')}</span><span>{tr('notLive')}</span></div>
-          <button type="button" className="exit-button" onClick={() => { setVip(false); setModal(null); setCode(''); setGenerated(null); setCanceled([]); }}><LogOut size={15} />{tr('logout')}</button>
+          <button type="button" className="exit-button" onClick={() => { unlockVip(false); setModal(null); setCode(''); setGenerated(null); setAiScript(null); setCanceled([]); }}><LogOut size={15} />{tr('logout')}</button>
         </div>}
         {modal === 'install' && <p className="legal-text">{tr('installHelp')}</p>}
         {modal === 'terms' && <p className="legal-text">{tr('termsBody')}</p>}
