@@ -40,12 +40,10 @@ export const copy = {
  opener: text('顧問式破冰話術','顾问式破冰话术','Value-first icebreaker','相談型の会話メッセージ','컨설팅형 대화 메시지'),
  clone: text('一鍵複製話術','一键复制话术','Copy icebreaker','メッセージをコピー','메시지 복사'),
  copied: text('已複製','已复制','Copied','コピーしました','복사됨'),
- source: text('原始發問頁','原始提问页','View original post','元の投稿を見る','원본 게시물 보기'),
  unlock: text('解鎖更多高意願買家','解锁更多高意愿买家','Your next deal is waiting','次の成約が待っています','다음 계약이 기다립니다'),
  lockSub: text('升級 VIP，解鎖今日全部買家\n與短影音獲客系統','升级 VIP，解锁今日全部买家\n与短视频获客系统','Unlock every buyer and the\nshort-video lead generation toolkit.','VIP で全リードと\n動画集客ツールを解放。','VIP로 모든 고객과\n숏폼 영상 도구를 이용하세요.'),
  unlockCta: text('升級 VIP 解鎖','升级 VIP 解锁','Unlock with VIP','VIP で解放','VIP로 잠금 해제'),
  count: text('筆買家名單','条买家名单','buyer leads','件のリード','개 고객 리드'),
- empty: text('沒有符合的買家，請試試其他關鍵字。','没有符合的买家，请尝试其他关键词。','No buyers match. Try another keyword.','一致する買い手がいません。別のキーワードをお試しください。','일치하는 고객이 없습니다. 다른 키워드를 입력하세요.'),
  videoTitle: text('把專業，變成下一支爆款短影音。','把专业，变成下一条爆款短视频。','Turn your expertise into your next great video.','専門知識を、次の動画へ。','전문 지식을 다음 영상으로.'),
  videoSub: text('30 秒吸睛開場、價值內容與行動呼籲，讓對的買家主動找到你。','30 秒吸睛开场、价值内容与行动号召，让对的买家主动找到你。','A 30-second hook, value-packed story, and a clear call to action.','30 秒のフック、価値ある内容、行動を促す言葉。','30초 훅, 가치 있는 내용, 명확한 행동 유도.'),
  generator: text('開啟腳本工作室','打开脚本工作室','Open script studio','台本スタジオを開く','스크립트 스튜디오 열기'),
@@ -54,9 +52,9 @@ export const copy = {
  industryHint: text('例如：保險、健康、副業','例如：保险、健康、副业','e.g. Insurance, health, side hustles','例：保険、健康、副業','예: 보험, 건강, 부업'),
  generate: text('一鍵生成吸睛短影音腳本','一键生成吸睛短视频脚本','Generate a 30-second script','30 秒の台本を作成','30초 스크립트 생성'),
  template: text('模板示範 · 非即時 AI 生成','模板演示 · 非实时 AI 生成','Template demo · not live AI generation','テンプレートデモ · リアルタイム AI ではありません','템플릿 데모 · 실시간 AI 생성 아님'),
- hook: text('吸睛開場 · 0–5 秒','吸睛开场 · 0–5 秒','The hook · 0–5s','フック · 0–5 秒','훅 · 0–5초'),
- body: text('價值內容 · 5–25 秒','价值内容 · 5–25 秒','The value · 5–25s','価値ある内容 · 5–25 秒','핵심 내용 · 5–25초'),
- action: text('行動呼籲 · 25–30 秒','行动号召 · 25–30 秒','Call to action · 25–30s','行動喚起 · 25–30 秒','행동 유도 · 25–30초'),
+ hook: text('黃金前 3 秒 · 口播開場','黄金前 3 秒 · 口播开场','Golden first 3 seconds · spoken hook','最初の 3 秒 · フック','첫 3초 · 훅'),
+ body: text('主體內容 · 3–25 秒','主体内容 · 3–25 秒','Body · 3–25s','本編 · 3–25 秒','본문 · 3–25초'),
+ action: text('CTA 行動呼籲 · 25–30 秒','CTA 行动号召 · 25–30 秒','Call to action · 25–30s','CTA · 25–30 秒','CTA · 25–30초'),
  priceTitle: text('一筆成交，開啟無限可能。','一笔成交，开启无限可能。','One deal. Unlimited possibilities.','一つの成約が、可能性を広げる。','한 번의 계약, 무한한 가능성.'),
  priceSub: text('選擇你的成長節奏。每一個方案，都是更聰明的業務投資。','选择你的成长节奏。每一个方案，都是更聪明的业务投资。','Choose your pace of growth. A smarter investment in every conversation.','成長に合わせたプラン。すべての会話を賢い投資に。','성장 속도에 맞는 플랜. 모든 대화에 더 현명하게 투자하세요.'),
  monthly: text('月繳方案','月付方案','Monthly','月払い','월간'),
@@ -82,10 +80,8 @@ export const copy = {
  notLive: text('示範 · 尚未連接','演示 · 尚未连接','Demo · not connected','デモ · 未接続','데모 · 미연결'),
  revenue: text('方案營收概況','方案营收概况','Revenue by plan','プラン別売上','플랜별 매출'),
  subscribers: text('訂閱人數','订阅人数','Subscribers','会員数','구독자'),
- cancel: text('取消下次續訂（示範）','取消下次续订（演示）','Cancel next renewal (demo)','次回更新を取消（デモ）','다음 갱신 취소 (데모)'),
  canceled: text('已取消示範續訂；沒有實際訂閱受到影響。','已取消演示续订；没有实际订阅受到影响。','Demo renewal canceled. No real subscription was changed.','デモ更新を取消しました。実際の契約への影響はありません。','데모 갱신이 취소되었습니다. 실제 구독에는 영향이 없습니다.'),
  close: text('關閉','关闭','Close','閉じる','닫기'),
- sourceDemo: text('這是示範買家，沒有實際原始發問連結。正式買家來源尚未連接。','这是演示买家，没有实际原始提问链接。正式买家来源尚未连接。','This sample buyer has no original post. Live buyer sources are not connected yet.','サンプルのため元の投稿はありません。実際のデータソースは未接続です。','샘플 고객의 원본 게시물은 없습니다. 실제 고객 소스가 아직 연결되지 않았습니다.'),
  installHelp: text('在 Chrome 或 Edge 開啟已發布網站，從網址列選擇安裝。iPhone：Safari → 分享 → 加入主畫面。安裝功能取決於瀏覽器；不支援離線使用。','在 Chrome 或 Edge 打开已发布网站，从地址栏选择安装。iPhone：Safari → 分享 → 添加到主屏幕。安装功能取决于浏览器，不支持离线使用。','Open the published site in Chrome or Edge and choose Install in the address bar. On iPhone: Safari → Share → Add to Home Screen. Availability depends on your browser. Offline use is not included.','公開サイトを Chrome / Edge で開きアドレスバーからインストール。iPhone は Safari → 共有 → ホーム画面に追加。オフライン機能はありません。','게시된 사이트를 Chrome 또는 Edge에서 열고 주소창에서 설치하세요. iPhone: Safari → 공유 → 홈 화면에 추가. 오프라인 기능은 없습니다.'),
  legalDraft: text('政策草案 · 正式營運前需法律審閱','政策草案 · 正式运营前需法律审核','Policy draft · legal review required before launch','ポリシー草案 · 公開前に法務確認が必要','정책 초안 · 운영 전 법률 검토 필요'),
  privacyBody: text('此展示不會建立帳號或儲存會員個人資料。體驗碼、篩選與腳本僅存在本次頁面工作階段。正式服務上線前須補齊營運者資訊、資料來源、保存期限與聯絡方式。','本演示不创建账户或保存会员个人信息。体验码、筛选与脚本只在本次页面会话中使用。正式上线前须补充运营者信息、数据来源、保留期限与联系方式。','This demo does not create accounts or store member profiles. Demo access, filters, and scripts exist only in this page session. Before live operation, identify the operator, data sources, retention periods, and privacy contact.','本デモはアカウントや会員プロフィールを保存しません。操作と台本はこのページ内のみです。運営前に運営者、データ元、保存期間、連絡先を明記してください。','이 데모는 계정 또는 회원 프로필을 저장하지 않습니다. 데모 접근, 필터, 스크립트는 현재 페이지 세션에만 존재합니다. 운영 전 운영자, 데이터 소스, 보관 기간, 연락처를 명시해야 합니다.'),
@@ -93,29 +89,54 @@ export const copy = {
  footer: text('更聰明地開發，更有溫度地成交。','更聪明地开发，更有温度地成交。','Smarter prospecting. More human conversations.','賢い開拓、人に寄り添う成約。','더 스마트한 발굴, 더 따뜻한 대화.'),
  view: text('目前顯示','当前显示','Showing','表示中','표시 중'),
  recommended: text('推薦給認真成長的你','推荐给认真成长的你','For your next stage of growth','次の成長ステージへ','다음 성장 단계를 위해'),
+ shot: text('畫面建議','画面建议','Shot direction','映像の指示','화면 연출'),
+ generating: text('AI 腳本生成中…','AI 脚本生成中…','Generating your script…','台本を生成中…','스크립트 생성 중…'),
+ copyScript: text('一鍵複製完整腳本','一键复制完整脚本','Copy full script','台本をすべてコピー','전체 스크립트 복사'),
+ pack: text('📋 複製完整開發包 (痛點+話術)','📋 复制完整开发包 (痛点+话术)','📋 Copy full outreach pack','📋 営業パックをコピー','📋 영업 패키지 복사'),
+ copiedOk: text('已複製成功！','已复制成功！','Copied successfully!','コピーしました！','복사 완료!'),
+ copyFail: text('無法存取剪貼簿，請手動複製。','无法访问剪贴板，请手动复制。','Clipboard unavailable. Please copy manually.','クリップボードを利用できません。手動でコピーしてください。','클립보드를 사용할 수 없습니다. 직접 복사하세요.'),
+ found: text('已為「{q}」生成專屬高意願買家','已为「{q}」生成专属高意愿买家','Tailored high-intent buyers for “{q}”','「{q}」向けの高意欲な買い手','“{q}” 맞춤 구매 의향 고객'),
+ reminders: text('扣款前 3 天提醒排程','扣款前 3 天提醒计划','3-day billing reminders','請求 3 日前リマインダー','결제 3일 전 알림'),
+ nextCharge: text('下次扣款','下次扣款','Next charge','次回請求','다음 결제'),
+ remindOn: text('提醒日','提醒日','Reminder','通知日','알림일'),
+ cancelShort: text('取消續訂','取消续订','Cancel renewal','更新を取消','갱신 취소'),
+ canceledShort: text('已取消','已取消','Canceled','取消済み','취소됨'),
 } as const;
 export type CopyKey = keyof typeof copy;
 export function t(key: CopyKey, language: Language): string { return copy[key][language]; }
 export const canViewLead = (index: number, vip: boolean) => vip || index < 5;
-export const isDemoCode = (code: string) => code.trim() === 'VIP888';
+export const isDemoCode = (code: string) => code.trim().toUpperCase() === 'VIP888';
 export const prices = [49.9, 99.9, 199.9, 299.9, 299.9, 399.9, 499.9, 999.9];
 export const planNames = ['Starter', 'Pro', 'Elite', 'Enterprise', 'Starter', 'Pro', 'Flagship', 'Global'];
 export const leadsPerDay = [10, 25, 60, Infinity, 10, 30, 100, Infinity];
 export const scriptsPerMonth = [15, 50, 150, Infinity, 15, 80, 300, Infinity];
 export const sampleSubscribers = [48, 76, 31, 12, 54, 142, 67, 18];
 export function monthlyRevenue(price: number, subscribers: number, annual: boolean) { return price * subscribers / (annual ? 12 : 1); }
+export const sampleMembers = [{ name: 'Lin · Demo', plan: 5, days: 3 }, { name: 'Chen · Demo', plan: 1, days: 5 }, { name: 'Sato · Demo', plan: 6, days: 9 }, { name: 'Kim · Demo', plan: 0, days: 14 }, { name: 'Wang · Demo', plan: 7, days: 21 }];
+export const reminderDate = (charge: Date) => new Date(charge.getTime() - 3 * 86_400_000);
+export const keywordRadars = [3, 10, 30, Infinity, 3, 15, 50, Infinity];
+export const followSteps = [3, 5, 7, 10, 3, 5, 10, 15];
+export const teamSeats = [1, 1, 2, 3, 1, 2, 5, 10];
+const alertPace = ['weekly', 'daily', 'realtime', 'realtime', 'weekly', 'daily', 'realtime', 'realtime'] as const;
+const crmFormats = ['CSV', 'CSV + Sheets', 'CSV + Sheets + API', 'CSV + Sheets + API + Webhook'];
 export const featureText = {
- leads: text('筆精準買家 / 每日','条精准买家 / 每日','qualified leads / day','件のリード / 日','개 리드 / 일'),
- scripts: text('部短影音腳本 / 每月','条短视频脚本 / 每月','video scripts / month','動画台本 / 月','개 영상 스크립트 / 월'),
+ leads: text('筆每日 AI 精準買家名單','条每日 AI 精准买家名单','daily AI buyer leads','件の AI リード / 日','개 AI 리드 / 일'),
+ scripts: text('部 AI 短影音腳本 / 每月','条 AI 短视频脚本 / 每月','AI short-video scripts / month','本の AI 動画台本 / 月','개 AI 숏폼 스크립트 / 월'),
  unlimited: text('無限量','无限量','Unlimited','無制限','무제한'),
- translation: text('基礎 5 語翻譯','基础 5 语翻译','5-language translation','5 言語翻訳','5개 언어 번역'),
- messages: text('顧問式破冰話術庫','顾问式破冰话术库','Consultative icebreaker library','相談型メッセージ集','컨설팅 메시지 라이브러리'),
- follow: text('全自動跟進排程','全自动跟进计划','Automated follow-up scheduling','自動フォローアップ','자동 후속 연락 예약'),
- keywords: text('自訂產業關鍵字監控','自定义行业关键词监控','Custom industry keyword monitoring','業種キーワード監視','업종 키워드 모니터링'),
- accounts3: text('3 組團隊子帳號','3 个团队子账户','3 team accounts','チームアカウント 3 個','팀 계정 3개'),
- accounts10: text('10 組團隊管理子帳號','10 个团队管理子账户','10 team management accounts','チーム管理アカウント 10 個','팀 관리 계정 10개'),
+ local: text('5 語系在地文化轉譯','5 语言本地文化转译','5-language cultural localization','5 言語の文化ローカライズ','5개 언어 문화 현지화'),
+ radar: text('{n} 組動態產業關鍵字雷達','{n} 组动态行业关键词雷达','{n} dynamic industry keyword radars','業種キーワードレーダー {n} 件','업종 키워드 레이더 {n}개'),
+ dm: text('一鍵 DM 破冰話術','一键 DM 破冰话术','1-click DM icebreaker scripts','ワンクリック DM メッセージ','원클릭 DM 아이스브레이커'),
+ followSeq: text('{n} 步自動跟進序列','{n} 步自动跟进序列','{n}-step automated follow-up sequences','{n} ステップ自動フォロー','{n}단계 자동 팔로업'),
+ score: text('高意願買家評分（0–100）','高意愿买家评分（0–100）','High-intent buyer scoring (0–100)','高意欲バイヤースコア（0–100）','구매 의향 점수 (0–100)'),
+ competitor: text('{n}競品痛點警報','{n}竞品痛点警报','{n} competitor pain-point alerts','{n}競合の課題アラート','{n} 경쟁사 페인포인트 알림'),
+ weekly: text('每週','每周','Weekly','毎週','주간'),
+ daily: text('每日','每日','Daily','毎日','일간'),
+ realtime: text('即時','实时','Real-time','リアルタイム','실시간'),
+ crm: text('CRM 匯出（{n}）','CRM 导出（{n}）','CRM export ({n})','CRM エクスポート（{n}）','CRM 내보내기 ({n})'),
+ seats: text('{n} 組團隊帳號席次','{n} 个团队账号席位','{n} team seats','チーム席 {n} 名','팀 좌석 {n}개'),
+ alerts: text('優先搶單提醒','优先机会提醒','Priority lead alerts','優先リードアラート','우선 리드 알림'),
+ cloud: text('24/7 雲端自動蒐集買家','24/7 云端自动采集买家','24/7 cloud auto-scraping','24 時間クラウド自動収集','24/7 클라우드 자동 수집'),
  insight: text('AI 深度心理切入分析','AI 深度心理切入分析','Deep AI buyer-intent insights','AI 心理分析','심층 AI 구매 심리 분석'),
- alerts: text('優先搶單提醒','优先机会提醒','Priority opportunity alerts','優先商談アラート','우선 기회 알림'),
  training: text('專屬行業 AI 話術訓練','专属行业 AI 话术训练','Industry-specific AI training','業種別 AI トレーニング','업종별 AI 훈련'),
  vip: text('VIP 專屬成交顧問模板','VIP 专属成交顾问模板','VIP consultative sales templates','VIP 成約テンプレート','VIP 영업 컨설팅 템플릿'),
  early: text('搶先體驗新功能','抢先体验新功能','Early access to new features','新機能への先行アクセス','새 기능 우선 이용'),
@@ -123,4 +144,25 @@ export const featureText = {
  license: text('專屬商業合作授權','专属商业合作授权','Commercial partnership license','ビジネス提携ライセンス','비즈니스 협업 라이선스'),
  discount: text('享全年 5 折優惠','享全年五折优惠','About 50% off monthly billing','月払い比で約 50% お得','월간 대비 약 50% 할인'),
 };
-export const extraFeatures: (keyof typeof featureText)[][] = [['translation'],['translation','messages'],['messages','follow'],['keywords','accounts3'],['discount','translation'],['insight','alerts'],['training','vip','early'],['accounts10','api','license']];
+export const extraFeatures: (keyof typeof featureText)[][] = [[],[],[],[],['discount'],['discount','insight'],['discount','training','vip','early'],['discount','api','license']];
+/** Every plan lists the same 12 core features, scaled by tier, then its own extras. */
+export function planFeatures(plan: number, lang: Language): string[] {
+ const f = featureText;
+ const num = (value: number | undefined) => value === undefined || !Number.isFinite(value) ? f.unlimited[lang] : String(value);
+ const fill = (template: string, value: string | number) => template.replace('{n}', String(value));
+ return [
+  `${num(leadsPerDay[plan])} ${f.leads[lang]}`,
+  `${num(scriptsPerMonth[plan])} ${f.scripts[lang]}`,
+  f.local[lang],
+  fill(f.radar[lang], num(keywordRadars[plan])),
+  f.dm[lang],
+  fill(f.followSeq[lang], followSteps[plan] ?? 3),
+  f.score[lang],
+  fill(f.competitor[lang], f[alertPace[plan] ?? 'weekly'][lang]),
+  fill(f.crm[lang], crmFormats[plan % 4] ?? 'CSV'),
+  fill(f.seats[lang], teamSeats[plan] ?? 1),
+  f.alerts[lang],
+  f.cloud[lang],
+  ...(extraFeatures[plan] ?? []).map(key => f[key][lang]),
+ ];
+}

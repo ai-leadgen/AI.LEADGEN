@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "AI LeadGen Pro" },
       { name: "description", content: "AI-powered buyer discovery, sales insights, and short-video scripts." },
-      { name: "theme-color", content: "#0B1120" },
+      { name: "theme-color", content: "#F8FAFC" },
       { property: "og:title", content: "AI LeadGen Pro" },
       { property: "og:description", content: "AI-powered buyer discovery, sales insights, and short-video scripts." },
       { property: "og:type", content: "website" },

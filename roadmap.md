@@ -1,4 +1,3 @@
 # Current work
-- [x] Create five-language premium lead dashboard, 15 demo leads, and VIP preview access.
-- [x] Add script templates, eight pricing tiers, demo financial dashboard, and legal dialogs.
-- [x] Add home-screen installation support and verify browser interactions and rules.
+- [x] Seven UX fixes: bright theme and larger brand, VIP888 dashboard button, no scroll jumps, all 8 plans with 12+ features, full outreach pack copy, keyword search that always returns buyers, video script generator with storyboard.
+- [ ] Live AI writing for video scripts, behind real member sign-in (user chose this over templates).
