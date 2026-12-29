@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Use TanStack Start with shared typed translation and demo-data modules; keep demo content explicitly separate from future live integrations.
+- VIP demo state is intentionally a browser-only preview, never authorization for real leads, billing, or admin data.
+- PWA installation is manifest-only; no offline service worker is requested.

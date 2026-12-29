@@ -1,23 +1,73 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { ArrowRight, ArrowUpRight, AudioLines, BadgeCheck, BriefcaseBusiness, Check, ChevronDown, CircleCheck, Copy, Download, Flame, Globe2, Lightbulb, LockKeyhole, LogOut, MessageCircle, Play, Search, ShieldCheck, Sparkles, Target, TrendingUp, Users, Video, Zap } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { canViewLead, extraFeatures, featureText, isDemoCode, languages, leadsPerDay, monthlyRevenue, planNames, prices, sampleSubscribers, scriptsPerMonth, t, type CopyKey, type Language } from '@/lib/content';
+import { leads, leadInsight, leadOpener, leadTitle, scriptFor } from '@/lib/leads';
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
+export const Route = createFileRoute('/')({
+ validateSearch: (s: Record<string, unknown>): { q?: string; category?: string; billing?: string } => ({ ...(typeof s['q'] === 'string' ? {q:s['q']} : {}), ...(typeof s['category'] === 'string' ? {category:s['category']} : {}), ...(typeof s['billing'] === 'string' ? {billing:s['billing']} : {}) }),
+ head: () => ({meta:[{title:'AI LeadGen Pro · AI 獲客神隊友'},{name:'description',content:'Discover high-intent buyers, value-first icebreakers, and short-video scripts. Your smarter AI sales teammate.'},{property:'og:title',content:'AI LeadGen Pro · Your AI sales teammate'},{property:'og:description',content:'Less prospecting. More closing. Explore your next sales opportunity.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
+ component: Index,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+type Modal = 'login' | 'video' | 'dashboard' | 'terms' | 'privacy' | 'refund' | 'source' | 'install' | null;
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+ const [lang,setLang] = useState<Language>(0);
+ const [hydrated,setHydrated] = useState(false);
+ const [vip,setVip] = useState(false);
+ const [modal,setModal] = useState<Modal>(null);
+ const [code,setCode] = useState('');
+ const [error,setError] = useState(false);
+ const [copied,setCopied] = useState<number|null>(null);
+ const [topic,setTopic] = useState('');
+ const [generated,setGenerated] = useState('');
+ const [canceled,setCanceled] = useState(false);
+ const [installEvent,setInstallEvent] = useState<InstallEvent|null>(null);
+ const [copyError,setCopyError] = useState(false);
+ const search = Route.useSearch();
+ const navigate = Route.useNavigate();
+ const tr = (key: CopyKey) => t(key,lang);
+ const annual = search.billing !== 'monthly';
+ const category = Number(search.category ?? -1);
+ const categories: CopyKey[] = ['finance','hustle','owners'];
+ const visible = leads.filter(l => (category === -1 || l.category === category) && `${leadTitle(l,lang)} ${leadInsight(l.category,lang)}`.toLowerCase().includes((search.q ?? '').toLowerCase()));
+ useEffect(() => {setHydrated(true); const listener = (e: Event) => {e.preventDefault();setInstallEvent(e as InstallEvent);}; window.addEventListener('beforeinstallprompt',listener);return () => window.removeEventListener('beforeinstallprompt',listener);},[]);
+ useEffect(() => { document.documentElement.lang = ['zh-Hant','zh-Hans','en','ja','ko'][lang] ?? 'en'; },[lang]);
+ async function copyText(text: string,id: number) { try {await navigator.clipboard.writeText(text);setCopied(id);setCopyError(false);} catch {setCopyError(true);} }
+ async function install() { if(installEvent) {await installEvent.prompt();await installEvent.userChoice;setInstallEvent(null);}else setModal('install'); }
+ const currency = (amount:number) => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(amount);
+ const mrr = prices.reduce((sum,price,i)=>sum+monthlyRevenue(price,sampleSubscribers[i] ?? 0,i>=4),0);
+ const modalTitle = modal === 'login' ? tr('demoAccess') : modal === 'video' ? tr('studio') : modal === 'dashboard' ? tr('dashboard') : modal === 'source' ? tr('source') : modal === 'install' ? tr('install') : modal ? tr(modal) : '';
+ return <div className="app-shell">
+  <header className="site-header"><div className="header-inner">
+   <a className="brand" href="#top" aria-label="AI LeadGen Pro"><span className="brand-icon"><Zap size={22} fill="currentColor" /></span><span>AI LeadGen <b>Pro</b><small>{tr('brand')}</small></span></a>
+   <nav className="desktop-nav" aria-label={tr('radar')}><a href="#buyers">{tr('radar')}</a><button onClick={()=>setModal(vip?'video':'login')}>{tr('video')}<span className="mini-vip">VIP</span></button><a href="#pricing">{tr('pricing')}</a></nav>
+   <div className="header-actions"><DropdownMenu><DropdownMenuTrigger className="language-button" aria-label="Language"><Globe2 size={16}/><span>{languages[lang]}</span><ChevronDown size={12}/></DropdownMenuTrigger><DropdownMenuContent align="end">{languages.map((label,i)=><DropdownMenuItem key={label} onClick={()=>{setLang(i as Language);setCopied(null);}}>{label}{lang===i&&<Check size={14}/>}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu><button className="install-button" aria-label={tr('install')} onClick={install}><Download size={15}/><span>{tr('install')}</span></button><button className="login-button" aria-label={vip?tr('dashboard'):tr('login')} disabled={!hydrated} onClick={()=>setModal(vip?'dashboard':'login')}><Users size={15}/><span>{vip?tr('dashboard'):tr('login')}</span></button></div>
+  </div></header>
+  <main id="top">
+   <section className="hero"><div className="hero-grid"/><div className="hero-content"><div className="hero-eyebrow"><span className="status-dot"/><span>{tr('eyebrow')}</span><ArrowUpRight size={13}/></div><h1>{tr('headline1')}<br/>{tr('headline2')}<span className="gold-line">{tr('headline3')}</span></h1><p className="hero-intro">{tr('intro')}</p><div className="hero-ctas"><a className="button-gold" href="#buyers"><Zap size={17} fill="currentColor"/>{tr('cta')}<ArrowRight size={17}/></a><a className="button-outline" href="#pricing">{tr('cta2')}<ArrowUpRight size={16}/></a></div><div className="hero-benefits">{(['noCard','five','market'] as CopyKey[]).map(key=><span key={key}><CircleCheck size={13}/>{tr(key)}</span>)}</div></div>
+   <div className="floating-signal signal-left"><Target size={19}/><span>{tr('intent')}<strong>94<span>/100</span><TrendingUp size={16}/></strong><small>{tr('intent')}</small></span></div><div className="floating-signal signal-right"><ShieldCheck size={21}/><span>{tr('five')}<small>{tr('market')}</small></span><span className="signal-check"><Check size={13}/></span></div>
+   </section>
+   <div className="live-wrap"><div className="live-bar"><div className="live-status"><span className="status-dot"/>{tr('live')}<span className="live-label">{tr('sample')}</span></div><span className="live-stat">{tr('todayCount')} <b>1,420</b> {lang<2?tr('buyers'):''}</span><AudioLines size={19}/></div></div>
+   <div className="trust-row"><span className="trust-label">{tr('trusted')}</span><span><ShieldCheck/>{tr('insurance')}</span><span><TrendingUp/>{tr('sales')}</span><span><BriefcaseBusiness/>{tr('business')}</span><span><BadgeCheck/>{tr('financial')}</span></div>
+   <section className="buyers-section section-container" id="buyers"><div className="section-heading"><div><div className="section-kicker"><span/> {tr('radar')}</div><h2>{tr('daily')}<span className="count-badge">15</span></h2><p>{tr('dailySub')}</p></div><div className="update-pill"><span className="status-dot"/>{tr('updated')}<span>·</span>{tr('sample')}</div></div>
+    <div className="filter-row"><div className="filter-tabs">{(['all',...categories] as CopyKey[]).map((key,i)=><button className={category===i-1?'selected':''} key={key} onClick={()=>navigate({to:'.',search:prev=>({...prev,category:String(i-1)})})}>{i===0?<Globe2 size={14}/>:i===1?<TrendingUp size={14}/>:i===2?<Zap size={14}/>:<BriefcaseBusiness size={14}/>} {tr(key)}{i===0&&<span>15</span>}</button>)}</div><label className="search-field"><Search size={16}/><input aria-label={tr('search')} placeholder={tr('search')} value={search.q??''} onChange={e=>navigate({to:'.',search:prev=>({...prev,q:e.target.value}),replace:true})}/></label></div>
+    <div className="lead-grid">{visible.map(lead=>{const locked=!canViewLead(lead.id-1,vip);return <article className={`lead-card ${locked?'locked':''}`} key={lead.id} data-testid={`lead-${lead.id}`}>
+     <div className={locked?'card-inner blurred':'card-inner'} aria-hidden={locked?true:undefined} inert={locked?true:undefined}><div className="lead-top"><span className="intent-badge"><Flame size={13} fill="currentColor"/>{tr('intent')} <b>{lead.score}<span>/100</span></b></span><span className={`category-badge category-${lead.category}`}>{tr(categories[lead.category]??'finance')}</span></div><h3>{leadTitle(lead,lang)}</h3><div className="source-meta"><span className={`source-icon source-${lead.source}`}>{lead.source.slice(0,1).toLowerCase()}</span><span>{lead.source}</span><span className="meta-dot">·</span><span>{lead.minutes} {['分鐘前','分钟前','min ago','分前','분 전'][lang]}</span><span className="source-demo">{tr('sample')}</span></div><div className="insight-box"><span className="box-label"><Lightbulb size={14}/>{tr('insight')}</span><p>{leadInsight(lead.category,lang)}</p></div><div className="opener-box"><span className="box-label"><MessageCircle size={13}/>{tr('opener')}</span><p>“{leadOpener(lead.category,lang)}”</p></div><div className="card-actions"><button className={copied===lead.id?'copy-button is-copied':'copy-button'} onClick={()=>copyText(leadOpener(lead.category,lang),lead.id)}>{copied===lead.id?<Check size={13}/>:<Copy size={13}/>} {tr(copied===lead.id?'copied':'clone')}</button><button className="source-button" onClick={()=>setModal('source')}>{tr('source')}<ArrowUpRight size={13}/></button></div></div>
+     {locked&&<div className="lock-overlay"><span className="lock-icon"><LockKeyhole size={21}/></span><h3>{tr('unlock')}</h3><p>{tr('lockSub')}</p><button className="unlock-button" onClick={()=>setModal('login')}>{tr('unlockCta')}<ArrowRight size={14}/></button><span className="lock-card-number">VIP · {String(lead.id).padStart(2,'0')}</span></div>}
+    </article>})}</div>{visible.length===0&&<div className="empty-state"><Search size={28}/><p>{tr('empty')}</p></div>}<div className="grid-footnote"><span>{tr('view')} {visible.length} / 15 {tr('count')}</span><span><ShieldCheck size={13}/>{tr('sample')} · {tr('five')}</span></div>
+   </section>
+   <section className="video-banner section-container" id="video"><div className="video-illustration"><div className="video-frame"><span className="video-timer">00:30</span><Play size={26} fill="currentColor"/><div className="video-lines"><i/><i/><i/></div></div><span className="video-spark"><Sparkles size={18}/></span></div><div className="video-copy"><div className="section-kicker">{tr('studio')} <span className="mini-vip">VIP</span></div><h2>{tr('videoTitle')}</h2><p>{tr('videoSub')}</p></div><button className="button-outline" onClick={()=>setModal(vip?'video':'login')}>{tr('generator')}<ArrowRight size={16}/></button></section>
+   <section className="pricing-section section-container" id="pricing"><div className="pricing-heading"><div className="section-kicker">{tr('eyebrow')}</div><h2>{tr('priceTitle')}</h2><p>{tr('priceSub')}</p><div className="billing-toggle"><button className={!annual?'selected':''} onClick={()=>navigate({to:'.',search:prev=>({...prev,billing:'monthly'})})}>{tr('monthly')}</button><button className={annual?'selected':''} onClick={()=>navigate({to:'.',search:prev=>({...prev,billing:'annual'})})}>{tr('annual')}<span>{tr('popular')}</span></button></div></div><div className="pricing-grid">{(annual?[4,5,6,7]:[0,1,2,3]).map(i=><article className={`price-card ${i===5?'popular':''}`} key={i}>{i===5&&<div className="popular-ribbon"><Sparkles size={13}/>{tr('popular')}</div>}<span className="plan-level">0{i%4+1} / {tr(annual?'annual':'monthly')}</span><h3>{planNames[i]}</h3><p className="plan-desc">{tr('recommended')}</p><div className="plan-price"><small>USD</small><strong>${prices[i]?.toFixed(1)}</strong><span>{tr(annual?'year':'month')}</span></div><button className={i===5?'button-gold':'button-outline'} onClick={()=>setModal('login')}>{tr('choose')}<ArrowRight size={14}/></button><div className="plan-features">{[`${Number.isFinite(leadsPerDay[i])?leadsPerDay[i]:featureText.unlimited[lang]} ${featureText.leads[lang]}`,`${Number.isFinite(scriptsPerMonth[i])?scriptsPerMonth[i]:featureText.unlimited[lang]} ${featureText.scripts[lang]}`,...(extraFeatures[i]??[]).map(key=>featureText[key][lang])].map((feature,j)=><span key={j}><Check size={14}/>{feature}</span>)}</div></article>)}</div><div className="billing-legal"><ShieldCheck size={18}/><div><p>{tr('billing')}</p><small>{tr('demoNotice')}</small></div></div></section>
+  </main>
+  <footer className="site-footer"><div className="footer-top section-container"><a className="brand" href="#top"><span className="brand-icon"><Zap size={19} fill="currentColor"/></span><span>AI LeadGen <b>Pro</b><small>{tr('footer')}</small></span></a><div className="footer-links">{(['terms','privacy','refund'] as const).map(key=><button key={key} onClick={()=>setModal(key)}>{tr(key)}</button>)}</div></div><div className="footer-bottom section-container"><span>© {new Date().getFullYear()} AI LeadGen Pro. All rights reserved.</span><span><span className="status-dot"/>{tr('sample')} · USD</span></div></footer>
+  <Dialog open={modal!==null} onOpenChange={open=>{if(!open){setModal(null);setError(false);}}}><DialogContent closeLabel={tr('close')} className={`app-dialog ${modal==='dashboard'?'dashboard-dialog':''}`}><DialogTitle className="dialog-title">{modalTitle}</DialogTitle><DialogDescription>{modal==='login'?tr('demoDesc'):modal==='dashboard'?tr('demoNotice'):modal==='video'?tr('template'):modal==='terms'||modal==='privacy'||modal==='refund'?tr('legalDraft'):''}</DialogDescription>
+   {modal==='login'&&<form onSubmit={e=>{e.preventDefault();if(isDemoCode(code)){setVip(true);setModal(null);setError(false);}else setError(true);}}><div className="demo-lock"><LockKeyhole size={29}/></div><label className="input-label" htmlFor="vip-code">{tr('code')}</label><input id="vip-code" className="dialog-input" placeholder="VIP888" value={code} onChange={e=>{setCode(e.target.value);setError(false);}} autoComplete="off"/>{error&&<p className="form-error" role="alert">{tr('wrong')}</p>}<button className="button-gold dialog-submit" type="submit">{tr('enter')}<ArrowRight size={16}/></button><p className="dialog-bottom"><ShieldCheck size={13}/>{tr('sample')} · {tr('noCard')}</p></form>}
+   {modal==='video'&&<div><label className="input-label" htmlFor="industry">{tr('industry')}</label><form onSubmit={e=>{e.preventDefault();if(topic.trim())setGenerated(topic.trim());}}><input className="dialog-input" id="industry" placeholder={tr('industryHint')} value={topic} onChange={e=>setTopic(e.target.value)} maxLength={100} required/><button className="button-gold dialog-submit" type="submit"><Sparkles size={16}/>{tr('generate')}</button></form>{generated&&<div className="script-output">{scriptFor(generated,lang).map((part,i)=><div key={i}><strong>{tr((['hook','body','action'] as CopyKey[])[i]??'hook')}</strong><p>{part}</p></div>)}<button className="copy-button" onClick={()=>copyText(scriptFor(generated,lang).join('\n\n'),100)}><Copy size={14}/>{tr(copied===100?'copied':'clone')}</button></div>}</div>}
+   {modal==='dashboard'&&<div><div className="finance-stats"><div><span>MRR · USD</span><strong>{currency(mrr)}</strong></div><div><span>ARR · USD</span><strong>{currency(mrr*12)}</strong></div><div><span>{tr('active')}</span><strong>{sampleSubscribers.reduce((a,b)=>a+b,0)}</strong></div></div><h3 className="dashboard-heading">{tr('revenue')}</h3><div className="finance-table"><table><thead><tr><th>{tr('pricing')}</th><th>{tr('subscribers')}</th><th>MRR · USD</th><th>ARR · USD</th></tr></thead><tbody>{prices.map((price,i)=>{const monthly=monthlyRevenue(price,sampleSubscribers[i]??0,i>=4);return <tr key={i}><td>{planNames[i]} <small>{tr(i>=4?'annual':'monthly')}</small></td><td>{sampleSubscribers[i]}</td><td>{currency(monthly)}</td><td>{currency(monthly*12)}</td></tr>})}</tbody></table></div><div className="cron-row"><span><Zap size={16}/>{tr('cron')}</span><span>{tr('notLive')}</span></div><button className="button-outline dialog-submit" disabled={canceled} onClick={()=>setCanceled(true)}>{tr('cancel')}</button>{canceled&&<p className="success-message" role="status">{tr('canceled')}</p>}<button className="exit-button" onClick={()=>{setVip(false);setModal(null);setCode('');setGenerated('');setCanceled(false);}}><LogOut size={15}/>{tr('logout')}</button></div>}
+   {modal==='source'&&<p className="legal-text">{tr('sourceDemo')}</p>}{modal==='install'&&<p className="legal-text">{tr('installHelp')}</p>}{modal==='terms'&&<p className="legal-text">{tr('termsBody')}</p>}{modal==='privacy'&&<p className="legal-text">{tr('privacyBody')}</p>}{modal==='refund'&&<div className="legal-text"><p>{tr('billing')}</p><p>{tr('demoNotice')}</p></div>}
+  </DialogContent></Dialog>{copyError&&<div className="copy-error" role="alert">{['無法存取剪貼簿，請手動複製話術。','无法访问剪贴板，请手动复制。','Clipboard unavailable. Please copy the text manually.','クリップボードを利用できません。手動でコピーしてください。','클립보드를 사용할 수 없습니다. 직접 복사하세요.'][lang]}<button onClick={()=>setCopyError(false)}>{tr('close')}</button></div>}
+ </div>;
 }
