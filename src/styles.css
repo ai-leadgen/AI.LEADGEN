@@ -64,3 +64,62 @@
 .member-box>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .member-row{display:flex;align-items:center;gap:7px;margin-top:18px;color:var(--emerald);font-size:12px;font-weight:600;min-width:0;overflow-wrap:anywhere}
 .member-row button{margin-left:auto;border:0;background:none;color:var(--muted-foreground);font-size:11px;white-space:nowrap}
+/* Header: larger logo, bilingual brand at one size */
+.site-header{height:auto}
+.header-inner{height:auto;padding:8px 0}
+.header-logo{width:153px;height:153px}
+.brand-text{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px}
+.brand-name{font-size:28px}
+.footer-top .brand-text{display:grid}
+/* Role filters */
+.trust-row button{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:30px;background:var(--card);color:var(--foreground);padding:9px 15px;font-size:12px;font-weight:600}
+.trust-row button:hover,.trust-row button.selected{border-color:var(--gold);background:var(--gold-soft);color:var(--primary)}
+.filter-tabs{flex-wrap:wrap}
+.filter-tabs button{font-size:11px}
+/* Lead cards: pain teaser, source tag and gated script */
+.lead-card.locked:hover{border-color:var(--border)}
+.source-meta{font-size:10px;flex-wrap:wrap}
+.source-tag{color:var(--emerald);font-weight:700}
+.pain-box{border-left:3px solid var(--emerald);background:var(--emerald-soft);border-radius:5px;padding:10px 12px;margin-bottom:11px}
+.pain-box .box-label{color:var(--emerald)}
+.pain-box p{font-size:12px;line-height:1.8;margin-top:5px;color:var(--foreground)}
+.insight-box p,.opener-box p{font-size:12px;min-height:0}
+.gated{position:relative;flex:1}
+.blur-text{filter:blur(5px);user-select:none}
+.gate-overlay{position:absolute;inset:34px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;padding:14px;background:linear-gradient(180deg,transparent,color-mix(in oklch,var(--card) 88%,transparent) 30%,var(--card))}
+.gate-overlay .lock-icon{width:40px;height:40px;margin:0}
+.gate-overlay p{font-size:12px;font-weight:700;line-height:1.7;color:var(--foreground);max-width:280px}
+.gate-overlay .unlock-button{margin-top:2px;font-size:12px;font-weight:700;color:var(--primary-foreground);background:linear-gradient(115deg,var(--gold-highlight),var(--gold));border-color:var(--gold)}
+.gated .opener-box p{min-height:118px}
+.more-leads{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:18px;padding:15px;border:1px dashed var(--gold);border-radius:9px;background:var(--gold-soft);color:var(--primary);font-size:13px;font-weight:800}
+/* Pricing: strikethrough original and early-bird price */
+.plan-price small{font-size:11px;letter-spacing:.3px}
+.plan-price del{font-size:13px;color:var(--muted-foreground)}
+.plan-price strong{color:var(--primary);font-weight:800}
+.plan-price span{font-size:11px}
+.plan-price .early-tag{align-self:center;border-radius:4px;padding:2px 6px;font-size:10px;font-weight:800;color:var(--card);background:var(--emerald)}
+.plan-level{font-size:9px}
+@media(min-width:1151px){.pricing-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 15px}.pricing-grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Checkout, member and admin dialogs */
+.checkout-plan{border:1px solid var(--gold-border);background:var(--gold-soft);border-radius:9px;padding:15px 16px}
+.checkout-plan h3{font-size:22px;font-weight:800;margin-top:6px}
+.checkout-plan .plan-price{margin:10px 0 0}
+.checkout-features{max-height:210px;overflow:auto}
+.checkout-rules{font-size:12px;line-height:1.9;color:var(--muted-foreground)}
+.member-box>span.auth-divider{display:flex;align-items:center;gap:10px;color:var(--muted-foreground);font-size:11px}
+.auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:var(--border)}
+/* Google's own button colours, per its branding rules */
+.google-button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:40px;padding:0 12px;border:1px solid #747775;border-radius:8px;background:#fff;color:#1f1f1f;font-size:14px;font-weight:500;line-height:20px}
+.code-banner{display:flex;gap:10px;align-items:flex-start;border-radius:8px;padding:12px 14px;background:var(--emerald);color:var(--card);font-size:12px;line-height:1.7}
+.code-banner svg{flex-shrink:0;margin-top:2px}
+.code-banner b{display:inline-block;font-size:19px;letter-spacing:4px;margin-left:4px}
+.otp-input{text-align:center;font-size:22px;letter-spacing:10px;font-weight:800}
+.member-card{display:grid;justify-items:center;gap:10px;padding:10px 0;text-align:center;overflow-wrap:anywhere}
+.verified-badge{display:flex;align-items:center;gap:5px;color:var(--emerald);font-size:12px;font-weight:700}
+.admin-lock{display:grid;place-items:center;width:22px;height:22px;margin-left:8px;border:0;border-radius:50%;background:none;color:var(--muted-foreground);opacity:.45}
+.admin-lock:hover{opacity:1}
+.footer-bottom{font-size:11px}
+.route-message{padding:60px 24px;text-align:center}
+@media(max-width:1150px){.header-logo{width:130px;height:130px}.brand-name{font-size:24px}}
+@media(max-width:640px){.site-header{height:auto}.header-logo{width:126px;height:126px}.brand-name{font-size:20px}.header-actions{gap:8px}.trust-row button{padding:8px 11px;font-size:11px}.footer-bottom{font-size:10px}.pain-box p,.insight-box p,.opener-box p{font-size:13px}}
+@media(max-width:400px){.header-logo{width:100px;height:100px}.brand-name{font-size:17px}.install-button{display:none}}
