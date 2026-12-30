@@ -7,9 +7,11 @@ import zhCN from '../lib/lead-pool/zh-CN.json';
 import en from '../lib/lead-pool/en.json';
 import ja from '../lib/lead-pool/ja.json';
 import ko from '../lib/lead-pool/ko.json';
+import { isPreviewHost } from '../lib/preview-host';
 import { openDashboard } from '../lib/admin.server';
 
 describe('product rules', () => {
+ it('shows simulation only on recognised preview hosts, not published sites', () => { for (const host of ['localhost','id-preview--abc.lovable.app','id-preview-6--abc.lovable.app','preview-abc123--slug.lovable.app']) expect(isPreviewHost(host)).toBe(true); for (const host of ['leadgen.lovable.app','leadgen.com','id-preview--abc.evil.com','id-preview--abc.lovable.app.evil.com']) expect(isPreviewHost(host)).toBe(false); });
  it('shows guests exactly 12 teaser cards and no unlocked scripts', () => { expect(teaserLeads(0).slice(0,leadCardLimit(false))).toHaveLength(12); expect(canUnlockLead(0,false)).toBe(false); expect(teaserLeads(0)[0]).not.toHaveProperty('opener'); expect(teaserLeads(0)[0]).not.toHaveProperty('insight'); });
  it('unlocks exactly 25 full leads for a verified free member', () => { expect(memberLeads(0)).toHaveLength(25); expect(canUnlockLead(24,true)).toBe(true); expect(canUnlockLead(25,true)).toBe(false); });
  it('allows a paid verified member to unlock the entire pool, never a guest', () => { expect(canUnlockLead(61,true,true)).toBe(true); expect(canUnlockLead(0,false,true)).toBe(false); });

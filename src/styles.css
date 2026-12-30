@@ -124,3 +124,9 @@
 @media(max-width:640px){.site-header{height:auto}.header-logo{width:126px;height:126px}.brand-name{font-size:20px}.header-actions{gap:8px}.trust-row button{padding:8px 11px;font-size:11px}.footer-bottom{font-size:10px}.pain-box p,.insight-box p,.opener-box p{font-size:13px}}
 @media(max-width:400px){.header-logo{width:100px;height:100px}.brand-name{font-size:17px}.install-button{display:none}}
 .preview-verify-button{background:none;border:0;color:var(--muted-foreground);font-size:11px;text-decoration:underline;padding:6px}
+
+/* Keep the two names side by side at the same size even on a phone. */
+.site-header .brand-text{flex-wrap:nowrap;gap:12px}
+.site-header .brand-name{white-space:nowrap}
+@media(max-width:640px){.site-header .brand-text{gap:6px}.site-header .brand-name{font-size:16px}}
+@media(max-width:400px){.site-header .brand-name{font-size:13px}.header-inner{gap:7px}.header-actions{gap:6px}}

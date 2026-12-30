@@ -11,6 +11,7 @@ import { getLeadPool, getMemberLeads, getPreviewMemberLeads } from '@/lib/leads.
 import { openAdminDashboard } from '@/lib/admin.functions';
 import type { AdminDashboard } from '@/lib/admin.server';
 import { generateVideoScript } from '@/lib/video-script.functions';
+import { isPreviewHost } from '@/lib/preview-host';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import logoAsset from '@/assets/leadgen-logo.png.asset.json';
@@ -43,6 +44,7 @@ const GoogleLogo = () => <svg aria-hidden="true" width="18" height="18" xmlns="h
 function Index() {
   const [lang, setLang] = useState<Language>(0);
   const [hydrated, setHydrated] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [plan, setPlan] = useState(0);
   const [copied, setCopied] = useState<number | null>(null);
@@ -108,6 +110,7 @@ function Index() {
 
   useEffect(() => {
     setHydrated(true);
+    setPreview(isPreviewHost(window.location.hostname));
     const { data: auth } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
       setMember(session?.user.email && session.user.email_confirmed_at ? { id: session.user.id, email: session.user.email } : null);
@@ -161,6 +164,7 @@ function Index() {
     notify(tr('emailSent'), true);
   }
   function previewCode() {
+    if (!preview) return;
     const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0]! % 900000);
     setPending({ email: authForm.email.trim() || 'preview@example.com', code }); setOtp('');
   }
@@ -305,7 +309,7 @@ function Index() {
               <input className="dialog-input" type="email" aria-label={tr('email')} placeholder={tr('email')} autoComplete="email" value={authForm.email} onChange={e => setAuthForm(form => ({ ...form, email: e.target.value }))} />
               <input className="dialog-input" type="password" aria-label={tr('password')} placeholder={tr('password')} autoComplete="current-password" value={authForm.password} onChange={e => setAuthForm(form => ({ ...form, password: e.target.value }))} />
               <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('signIn')}</button><button className="button-outline" type="button" disabled={authBusy} onClick={() => void register()}>{authBusy && <LoaderCircle className="spin" size={14} />}{tr('signUp')}</button></div>
-              <button type="button" className="preview-verify-button" onClick={previewCode}>{tr('previewVerify')}</button>
+              {preview && <button type="button" className="preview-verify-button" onClick={previewCode}>{tr('previewVerify')}</button>}
               <span className="auth-divider">{tr('or')}</span>
               <button type="button" className="google-button" onClick={() => void googleSignIn()}><GoogleLogo />{tr('google')}</button>
             </form>)}
