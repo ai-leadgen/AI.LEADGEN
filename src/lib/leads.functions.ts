@@ -11,3 +11,6 @@ export const getLeadPool = createServerFn({ method: 'GET' }).inputValidator(inpu
 
 // Signed-in (email-verified) members only.
 export const getMemberLeads = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(input).handler(async ({ data }) => memberLeads(data.lang));
+
+// Explicit preview simulation: sample scripts only, never a real session or paid entitlement.
+export const getPreviewMemberLeads = createServerFn({ method: 'GET' }).inputValidator(input).handler(async ({ data }) => memberLeads(data.lang));

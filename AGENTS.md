@@ -31,6 +31,9 @@ use the editor.
 
 ## Project architecture
 - Use TanStack Start with shared typed translation and demo-data modules; keep demo content explicitly separate from future live integrations.
-- VIP demo state is intentionally a browser-only preview, never authorization for real leads, billing, or admin data.
-- Live AI calls run only in server functions behind requireSupabaseAuth (Lovable Cloud email sign-in), because each call bills the workspace; the VIP demo code never gates them. Signed-out visitors get the template fallback.
+- Preview member verification is explicitly simulated and transient; it unlocks sample scripts only, never confirms a real email or authorizes live AI, billing, or admin data.
+- Live AI calls run only in server functions behind requireSupabaseAuth (Lovable Cloud email or Google sign-in), because each call bills the workspace; preview member access never gates them. Signed-out visitors and preview members get the template fallback.
 - PWA installation is manifest-only; no offline service worker is requested.
+
+- Full buyer scripts stay in server-only data modules; the public pool returns teasers, verified members receive their allowed subset, and the explicitly public preview flow returns sample scripts only. This keeps real sign-in separate from demo content.
+- Admin figures are returned only by a server password check with a 12-character minimum and private attempt counters; no admin password or figures ship in the public page bundle. This prevents a hidden button from serving as authorization.

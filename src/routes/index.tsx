@@ -5,10 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, AudioLines, BadgeCheck, BellRing, BriefcaseBusiness, Check, ChevronDown, CircleCheck, Clapperboard, Copy, Download, Flame, Globe2, KeyRound, Lightbulb, LoaderCircle, LockKeyhole, MailCheck, MapPin, MessageCircle, Play, Search, ShieldCheck, Sparkles, Target, TrendingUp, Users, Zap } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { featureText, GUEST_CARDS, industries, industryNames, industryRoles, isAnnual, languages, monthlyRevenue, originalPrices, planFeatures, planNames, prices, reminderDate, t, usd, type CopyKey, type Industry, type Language } from '@/lib/content';
+import { featureText, leadCardLimit, industries, industryNames, industryRoles, isAnnual, languages, monthlyRevenue, originalPrices, planFeatures, planNames, prices, reminderDate, t, usd, type CopyKey, type Industry, type Language } from '@/lib/content';
 import { keywordLeads, videoScript, type LeadView, type ScriptPart } from '@/lib/leads';
-import { getLeadPool, getMemberLeads } from '@/lib/leads.functions';
-import { startSignUp } from '@/lib/member.functions';
+import { getLeadPool, getMemberLeads, getPreviewMemberLeads } from '@/lib/leads.functions';
 import { openAdminDashboard } from '@/lib/admin.functions';
 import type { AdminDashboard } from '@/lib/admin.server';
 import { generateVideoScript } from '@/lib/video-script.functions';
@@ -56,9 +55,10 @@ function Index() {
   const [authForm, setAuthForm] = useState({ email: '', password: '' });
   const [authBusy, setAuthBusy] = useState(false);
   const [pending, setPending] = useState<{ email: string; code: string } | null>(null);
+  const [previewMember, setPreviewMember] = useState<string | null>(null);
   const [otp, setOtp] = useState('');
   const [adminPass, setAdminPass] = useState('');
-  const [adminError, setAdminError] = useState<'wrong' | 'locked' | null>(null);
+  const [adminError, setAdminError] = useState<'wrong' | 'locked' | 'setup' | null>(null);
   const [dash, setDash] = useState<AdminDashboard | null>(null);
   const [canceled, setCanceled] = useState<number[]>([]);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
@@ -71,19 +71,22 @@ function Index() {
   const tr = (key: CopyKey) => t(key, lang);
 
   // Everyone gets the teaser pool; the server adds full insights and scripts only for signed-in members.
-  const pool = useQuery({ ...poolOptions(lang), placeholderData: keepPreviousData });
+  const initialPool = Route.useLoaderData();
+  const pool = useQuery({ ...poolOptions(lang), ...(lang === 0 ? { initialData: initialPool } : {}), placeholderData: keepPreviousData });
   const fetchMemberLeads = useServerFn(getMemberLeads);
-  const secrets = useQuery({ queryKey: ['member-leads', lang, member?.id], queryFn: () => fetchMemberLeads({ data: { lang } }), enabled: member !== null, staleTime: Infinity, placeholderData: keepPreviousData });
+  const fetchPreviewLeads = useServerFn(getPreviewMemberLeads);
+  const access = member !== null || previewMember !== null;
+  const secrets = useQuery({ queryKey: ['member-leads', lang, member?.id ?? previewMember], queryFn: () => member ? fetchMemberLeads({ data: { lang } }) : fetchPreviewLeads({ data: { lang } }), enabled: access, staleTime: Infinity });
 
   const role = Number(search.role ?? -1);
   const ind = industries.find(key => key === search.ind);
   const q = (search.q ?? '').trim();
-  const unlocked = new Map((member ? secrets.data ?? [] : []).map(lead => [lead.id, lead]));
+  const unlocked = new Map((access ? secrets.data ?? [] : []).map(lead => [lead.id, lead]));
   const matched: LeadView[] = (pool.data ?? [])
     .filter(lead => lead.ind !== null && (role < 0 || industryRoles[lead.ind].includes(role)) && (!ind || lead.ind === ind) && `${lead.title} ${lead.pain} ${industryNames[lead.ind][lang]}`.toLowerCase().includes(q.toLowerCase()))
     .map(lead => ({ ...lead, insight: unlocked.get(lead.id)?.insight ?? null, opener: unlocked.get(lead.id)?.opener ?? null }));
   const all = [...keywordLeads(q, lang), ...matched];
-  const visible = member ? all : all.slice(0, GUEST_CARDS);
+  const visible = all.slice(0, leadCardLimit(access));
   const script = aiScript ?? (generated ? videoScript(generated.topic, lang, generated.seed) : []);
   // Live AI writing runs on the server for signed-in members only.
   const writeScript = useServerFn(generateVideoScript);
@@ -91,15 +94,6 @@ function Index() {
     mutationFn: (value: string) => writeScript({ data: { topic: value, lang } }),
     onSuccess: result => { if (result.error) notify(tr(result.error === 'credits' ? 'aiCredits' : 'aiFail'), false); else setAiScript(result.parts); },
     onError: () => notify(tr('aiFail'), false),
-  });
-  const requestCode = useServerFn(startSignUp);
-  const signUp = useMutation({
-    mutationFn: (form: { email: string; password: string }) => requestCode({ data: form }),
-    onSuccess: (result, form) => {
-      if (result.code) { setPending({ email: form.email.trim().toLowerCase(), code: result.code }); setOtp(''); }
-      else notify(tr(result.error === 'exists' ? 'exists' : 'tryLater'), false);
-    },
-    onError: () => notify(tr('authFail'), false),
   });
   const openAdmin = useServerFn(openAdminDashboard);
   const adminLogin = useMutation({
@@ -116,7 +110,7 @@ function Index() {
     setHydrated(true);
     const { data: auth } = supabase.auth.onAuthStateChange((event, session) => {
       if (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN' && event !== 'SIGNED_OUT') return;
-      setMember(session?.user.email ? { id: session.user.id, email: session.user.email } : null);
+      setMember(session?.user.email && session.user.email_confirmed_at ? { id: session.user.id, email: session.user.email } : null);
     });
     const listener = (e: Event) => { e.preventDefault(); setInstallEvent(e as InstallEvent); };
     window.addEventListener('beforeinstallprompt', listener);
@@ -158,16 +152,22 @@ function Index() {
     if (error) return notify(tr('authFail'), false);
     setAuthForm({ email: '', password: '' }); setModal(null);
   }
-  function register() {
+  async function register() {
     if (!formReady()) return notify(tr('authFail'), false);
-    signUp.mutate(authForm);
-  }
-  async function verifyCode() {
-    if (!pending || otp.length !== 6) return notify(tr('codeWrong'), false);
     setAuthBusy(true);
-    const { error } = await supabase.auth.verifyOtp({ email: pending.email, token: otp, type: 'signup' });
+    const { error } = await supabase.auth.signUp({ email: authForm.email.trim(), password: authForm.password, options: { emailRedirectTo: window.location.origin } });
     setAuthBusy(false);
-    if (error) return notify(tr('codeWrong'), false);
+    if (error) return notify(tr('authFail'), false);
+    notify(tr('emailSent'), true);
+  }
+  function previewCode() {
+    const code = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0]! % 900000);
+    setPending({ email: authForm.email.trim() || 'preview@example.com', code }); setOtp('');
+  }
+  function verifyCode() {
+    if (!pending || otp !== pending.code) return notify(tr('codeWrong'), false);
+    // This verifies only a simulated preview session. It never confirms an email or enables live AI.
+    setPreviewMember(pending.email);
     setPending(null); setOtp(''); setAuthForm({ email: '', password: '' }); setModal(null);
     notify(tr('verified'), true);
   }
@@ -180,6 +180,7 @@ function Index() {
     await queryClient.cancelQueries({ queryKey: ['member-leads'] });
     queryClient.removeQueries({ queryKey: ['member-leads'] });
     await supabase.auth.signOut();
+    setPreviewMember(null);
     setAiScript(null);
   }
   function confirmPlan() {
@@ -199,7 +200,7 @@ function Index() {
   const mrr = dash ? prices.reduce((sum, price, i) => sum + monthlyRevenue(price, dash.subscribers[i] ?? 0, isAnnual(i)), 0) : 0;
 
   const leadCard = (lead: LeadView) => {
-    const open = member !== null && lead.insight !== null && lead.opener !== null;
+    const open = access && lead.insight !== null && lead.opener !== null;
     return <article className={open ? 'lead-card' : 'lead-card locked'} key={lead.id} data-testid={`lead-${lead.id}`}>
       <div className="card-inner">
         <div className="lead-top">
@@ -223,8 +224,8 @@ function Index() {
           </div>
           <div className="gate-overlay">
             <span className="lock-icon"><LockKeyhole size={19} /></span>
-            <p>{tr(member ? 'unlock' : 'guestLock')}</p>
-            {member
+            <p>{tr(access ? 'unlock' : 'guestLock')}</p>
+            {access
               ? <a className="unlock-button" href="#pricing">{tr('unlockCta')}<ArrowRight size={14} /></a>
               : <button type="button" className="unlock-button" disabled={!hydrated} onClick={() => setModal('member')}>{tr('guestCta')}<ArrowRight size={14} /></button>}
           </div>
@@ -254,7 +255,7 @@ function Index() {
       <div className="header-actions">
         <DropdownMenu><DropdownMenuTrigger className="language-button" aria-label="Language"><Globe2 size={16} /><span>{languages[lang]}</span><ChevronDown size={12} /></DropdownMenuTrigger><DropdownMenuContent align="end">{languages.map((label, i) => <DropdownMenuItem key={label} onClick={() => { setLang(i as Language); setCopied(null); }}>{label}{lang === i && <Check size={14} />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
         <button type="button" className="install-button" aria-label={tr('install')} onClick={install}><Download size={15} /><span>{tr('install')}</span></button>
-        <button type="button" className="login-button" aria-label={tr(member ? 'account' : 'login')} disabled={!hydrated} onClick={() => setModal('member')}>{member ? <CircleCheck size={15} /> : <Users size={15} />}<span>{tr(member ? 'account' : 'login')}</span></button>
+        <button type="button" className="login-button" aria-label={tr(access ? 'account' : 'login')} disabled={!hydrated} onClick={() => setModal('member')}>{access ? <CircleCheck size={15} /> : <Users size={15} />}<span>{tr(access ? 'account' : 'login')}</span></button>
       </div>
     </div></header>
     <main id="top">
@@ -272,7 +273,7 @@ function Index() {
         </div>
         {q && <div className="keyword-banner" role="status"><Sparkles size={15} />{tr('found').replace('{q}', q)}<small>{tr('sample')}</small></div>}
         <div className="lead-grid">{visible.map(leadCard)}</div>
-        {!member && all.length > visible.length && <button type="button" className="more-leads" disabled={!hydrated} onClick={() => setModal('member')}><LockKeyhole size={15} />{tr('moreLeads').replace('{n}', String(all.length - visible.length))}<ArrowRight size={15} /></button>}
+        {!access && all.length > visible.length && <button type="button" className="more-leads" disabled={!hydrated} onClick={() => setModal('member')}><LockKeyhole size={15} />{tr('moreLeads').replace('{n}', String(all.length - visible.length))}<ArrowRight size={15} /></button>}
         <div className="grid-footnote"><span>{tr('view')} {visible.length} / {all.length} {tr('count')}</span><span><ShieldCheck size={13} />{tr('sample')} · {tr('five')}</span></div>
       </section>
 
@@ -291,19 +292,20 @@ function Index() {
       <DialogContent closeLabel={tr('close')} className={`app-dialog ${modal === 'dashboard' ? 'dashboard-dialog' : ''}`}>
         <DialogTitle className="dialog-title">{modalTitle}</DialogTitle>
         <DialogDescription>{modalNote}</DialogDescription>
-        {modal === 'member' && (member
-          ? <div className="member-card"><span className="lock-icon"><MailCheck size={21} /></span><strong>{member.email}</strong><span className="verified-badge"><CircleCheck size={13} />{tr('verifiedMember')}</span><button type="button" className="button-outline" onClick={signOut}>{tr('signOut')}</button></div>
+        {modal === 'member' && (access
+          ? <div className="member-card"><span className="lock-icon"><MailCheck size={21} /></span><strong>{member?.email ?? previewMember}</strong><span className="verified-badge"><CircleCheck size={13} />{tr(member ? 'verifiedMember' : 'previewMember')}</span><button type="button" className="button-outline" onClick={signOut}>{tr('signOut')}</button></div>
           : pending
-            ? <form className="member-box" onSubmit={e => { e.preventDefault(); void verifyCode(); }}>
-              <div className="code-banner" role="status" data-testid="code-banner"><MailCheck size={18} /><span>{tr('codeBanner').replace('{email}', pending.email)} <b>{pending.code}</b></span></div>
+            ? <form className="member-box" onSubmit={e => { e.preventDefault(); verifyCode(); }}>
+              <div className="code-banner" role="status" data-testid="code-banner"><MailCheck size={18} /><span>{tr('codeBanner')} <b>{pending.code}</b></span></div>
               <label className="input-label" htmlFor="otp">{tr('codeLabel')}</label>
               <input id="otp" className="dialog-input otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} />
-              <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('verify')}</button><button className="button-outline" type="button" disabled={signUp.isPending} onClick={register}>{tr('resend')}</button></div>
+              <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('verify')}</button><button className="button-outline" type="button" disabled={authBusy} onClick={previewCode}>{tr('resend')}</button></div>
             </form>
             : <form className="member-box" onSubmit={e => { e.preventDefault(); void signIn(); }}>
               <input className="dialog-input" type="email" aria-label={tr('email')} placeholder={tr('email')} autoComplete="email" value={authForm.email} onChange={e => setAuthForm(form => ({ ...form, email: e.target.value }))} />
               <input className="dialog-input" type="password" aria-label={tr('password')} placeholder={tr('password')} autoComplete="current-password" value={authForm.password} onChange={e => setAuthForm(form => ({ ...form, password: e.target.value }))} />
-              <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('signIn')}</button><button className="button-outline" type="button" disabled={signUp.isPending} onClick={register}>{signUp.isPending && <LoaderCircle className="spin" size={14} />}{tr('signUp')}</button></div>
+              <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('signIn')}</button><button className="button-outline" type="button" disabled={authBusy} onClick={() => void register()}>{authBusy && <LoaderCircle className="spin" size={14} />}{tr('signUp')}</button></div>
+              <button type="button" className="preview-verify-button" onClick={previewCode}>{tr('previewVerify')}</button>
               <span className="auth-divider">{tr('or')}</span>
               <button type="button" className="google-button" onClick={() => void googleSignIn()}><GoogleLogo />{tr('google')}</button>
             </form>)}
@@ -311,7 +313,7 @@ function Index() {
           <div className="demo-lock"><KeyRound size={27} /></div>
           <label className="input-label" htmlFor="admin-pass">{tr('adminPass')}</label>
           <input id="admin-pass" className="dialog-input" type="password" autoComplete="off" value={adminPass} onChange={e => { setAdminPass(e.target.value); setAdminError(null); }} />
-          {adminError && <p className="form-error" role="alert">{tr(adminError === 'wrong' ? 'adminWrong' : 'adminLocked')}</p>}
+          {adminError && <p className="form-error" role="alert">{tr(adminError === 'wrong' ? 'adminWrong' : adminError === 'setup' ? 'adminSetup' : 'adminLocked')}</p>}
           <button className="button-gold dialog-submit" type="submit" disabled={adminLogin.isPending}>{adminLogin.isPending && <LoaderCircle className="spin" size={15} />}{tr('adminEnter')}<ArrowRight size={16} /></button>
         </form>}
         {modal === 'checkout' && <div className="checkout" data-testid="checkout">

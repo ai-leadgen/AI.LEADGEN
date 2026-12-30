@@ -38,12 +38,7 @@ export const copy = {
  clone: text('一鍵複製話術','一键复制话术','Copy icebreaker','メッセージをコピー','메시지 복사'),
  copied: text('已複製','已复制','Copied','コピーしました','복사됨'),
  unlock: text('升級付費方案，解鎖 60+ 位即時買家','升级付费方案，解锁 60+ 位实时买家','Upgrade to unlock 60+ live buyers','有料プランで 60 件以上を解放','유료 플랜으로 60명 이상 잠금 해제'),
- lockSub: text('免費會員可看 25 筆完整名單；
-付費方案開放全部名單與即時更新。','免费会员可看 25 条完整名单；
-付费方案开放全部名单与实时更新。','Free members get 25 full leads.
-Paid plans open every lead with live updates.','無料会員は 25 件まで。
-有料プランですべてのリードを解放。','무료 회원은 25개까지.
-유료 플랜은 모든 리드를 제공합니다.'),
+ lockSub: text('免費會員可看 25 筆完整名單；\n付費方案開放全部名單與即時更新。','免费会员可看 25 条完整名单；\n付费方案开放全部名单与实时更新。','Free members get 25 full leads.\nPaid plans open every lead with live updates.','無料会員は 25 件まで。\n有料プランですべてのリードを解放。','무료 회원은 25개까지.\n유료 플랜은 모든 리드를 제공합니다.'),
  unlockCta: text('查看方案','查看方案','See plans','プランを見る','플랜 보기'),
  count: text('筆買家名單','条买家名单','buyer leads','件のリード','개 고객 리드'),
  videoTitle: text('把專業，變成下一支爆款短影音。','把专业，变成下一条爆款短视频。','Turn your expertise into your next great video.','専門知識を、次の動画へ。','전문 지식을 다음 영상으로.'),
@@ -130,10 +125,10 @@ Paid plans open every lead with live updates.','無料会員は 25 件まで。
  adminLocked: text('嘗試次數過多，請 15 分鐘後再試。','尝试次数过多，请 15 分钟后再试。','Too many attempts. Try again in 15 minutes.','試行回数が多すぎます。15 分後にお試しください。','시도 횟수가 너무 많습니다. 15분 후 다시 시도하세요.'),
  memberSub: text('完成 Email 驗證即可免費解鎖 25 筆完整名單與即時 AI 腳本。','完成 Email 验证即可免费解锁 25 条完整名单与实时 AI 脚本。','Verify your email to unlock 25 full leads and live AI scripts, free.','メール認証で 25 件の全文リードとリアルタイム AI 台本を無料解放。','이메일 인증으로 리드 25개 전체와 실시간 AI 스크립트를 무료로 이용하세요.'),
  codeLabel: text('6 位數 Email 驗證碼','6 位数 Email 验证码','6-digit email verification code','6 桁のメール認証コード','6자리 이메일 인증 코드'),
- codeBanner: text('模擬寄送（預覽模式）：驗證信已送達 {email}，您的驗證碼是','模拟发送（预览模式）：验证邮件已送达 {email}，您的验证码是','Simulated delivery (preview mode): verification email sent to {email}. Your code is','送信シミュレーション（プレビュー）：{email} に認証メールを送信しました。コードは','모의 발송(미리보기): {email}(으)로 인증 메일을 보냈습니다. 인증 코드는'),
+ codeBanner: text('預覽模擬：並未寄送 Email、建立或驗證真實帳號。驗證碼為','预览模拟：未发送 Email、创建或验证真实账号。验证码为','Preview simulation: no email sent and no real account created or verified. Your code is','プレビュー：メール送信・実際のアカウント作成や認証は行いません。コードは','미리보기 모의 인증: 메일을 보내거나 실제 계정을 생성·인증하지 않습니다. 코드는'),
  verify: text('完成驗證','完成验证','Verify','認証する','인증하기'),
  resend: text('重新寄送驗證碼','重新发送验证码','Resend code','コードを再送','코드 재전송'),
- verified: text('驗證成功！已解鎖會員名單。','验证成功！已解锁会员名单。','Verified! Member leads unlocked.','認証完了！会員リードを解放しました。','인증 완료! 회원 리드가 열렸습니다.'),
+ verified: text('已解鎖 25 筆會員名單。','已解锁 25 条会员名单。','25 member leads unlocked.','25 件の会員リードを解放しました。','회원 리드 25개가 열렸습니다.'),
  codeWrong: text('驗證碼不正確或已過期。','验证码不正确或已过期。','That code is wrong or has expired.','コードが正しくないか期限切れです。','코드가 틀렸거나 만료되었습니다.'),
  exists: text('此 Email 已註冊，請直接登入。','此 Email 已注册，请直接登录。','This email is already registered. Please sign in.','このメールは登録済みです。ログインしてください。','이미 가입된 이메일입니다. 로그인해 주세요.'),
  tryLater: text('目前無法處理，請稍後再試。','目前无法处理，请稍后再试。','That didn’t go through. Please try again later.','処理できませんでした。後でもう一度お試しください。','처리하지 못했습니다. 잠시 후 다시 시도하세요.'),
@@ -141,12 +136,18 @@ Paid plans open every lead with live updates.','無料会員は 25 件まで。
  or: text('或','或','or','または','또는'),
  verifiedMember: text('已驗證會員','已验证会员','Verified member','認証済み会員','인증 회원'),
  account: text('會員中心','会员中心','Account','アカウント','계정'),
+ previewVerify: text('體驗預覽驗證碼（不建立帳號）','体验预览验证码（不创建账号）','Try preview code (no account created)','認証コードを体験（アカウント作成なし）','인증 코드 체험 (계정 생성 없음)'),
+ previewMember: text('預覽會員（模擬）','预览会员（模拟）','Preview member (simulated)','プレビュー会員（シミュレーション）','미리보기 회원 (모의)'),
+ emailSent: text('確認信已寄出，請點擊信中的連結完成註冊。設定寄信網域後可改用 6 碼驗證。','确认邮件已发送，请点击信中链接完成注册。设置发信域名后可改用 6 位验证码。','Check your inbox and click the confirmation link. A sender domain is needed for 6-digit code emails.','確認メールのリンクをクリックしてください。6 桁コードのメールには送信ドメインの設定が必要です。','메일의 확인 링크를 눌러 주세요. 6자리 코드 메일에는 발신 도메인이 필요합니다.'),
+ adminSetup: text('管理密碼須至少 12 字元，請先完成安全設定。','管理密码须至少 12 字符，请先完成安全设置。','Admin password must be at least 12 characters. Finish its setup first.','管理パスワードは 12 文字以上必要です。設定を完了してください。','관리자 비밀번호는 12자 이상이어야 합니다. 먼저 설정을 완료하세요.'),
 } as const;
 export type CopyKey = keyof typeof copy;
 export function t(key: CopyKey, language: Language): string { return copy[key][language]; }
 /** Guests see 12 teaser cards; email-verified free members unlock 25 full leads; paid plans open the whole pool. */
 export const GUEST_CARDS = 12;
 export const MEMBER_LEADS = 25;
+export const leadCardLimit = (verified: boolean) => verified ? Infinity : GUEST_CARDS;
+export const canUnlockLead = (rank: number, verified: boolean, paid = false) => verified && (paid || rank < MEMBER_LEADS);
 export const industries = ['ins', 'ds', 'hw', 're', 'wc', 'ec', 'sh', 'fin'] as const;
 export type Industry = typeof industries[number];
 export const industryNames: Record<Industry, readonly string[]> = {

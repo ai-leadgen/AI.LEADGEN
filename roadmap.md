@@ -1,4 +1,6 @@
 # Current work
-- [x] Seven UX fixes: bright theme and larger brand, VIP888 dashboard button, no scroll jumps, all 8 plans with 12+ features, full outreach pack copy, keyword search that always returns buyers, video script generator with storyboard.
-- [x] Live AI writing for video scripts for signed-in members (email and password); signed-out visitors get template scripts.
-- [ ] Confirm the signed-in live AI flow in the app with a real confirmed member account (waits on the owner signing up).
+- [x] Enlarged bilingual header; separate plan checkout; footer admin lock with a server password check; interactive role filters; 62 unique five-language buyer scripts; 12 guest teasers and 25 free-member unlocks; exact six-monthly/two-annual early-bird prices; exact copyright.
+- [x] Email/password and Google sign-in; simulated 6-digit preview verification explicitly separate from real accounts and billed AI.
+- [ ] Real emailed 6-digit verification codes: waits for the owner to set up a sender domain. Real sign-up currently uses the default confirmation link.
+- [ ] Live payments, paid lead entitlements, live lead sourcing, actual subscription cancellation and email/in-app billing reminders: waits for payment-provider selection, payment access and a permitted live lead source. Current checkout, buyer pool and finance dashboard are clearly labelled samples.
+- [ ] Confirm Google sign-in and signed-in live AI in the app: waits for an owner/member account to complete Google or email confirmation.
