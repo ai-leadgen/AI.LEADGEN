@@ -14,6 +14,177 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          published: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          published?: boolean
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          published?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      contact_tickets: {
+        Row: {
+          body: string
+          category: string
+          contact: string
+          created_at: string
+          id: string
+          replied_at: string | null
+          reply: string | null
+          status: string
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category: string
+          contact: string
+          created_at?: string
+          id?: string
+          replied_at?: string | null
+          reply?: string | null
+          status?: string
+          subject: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          contact?: string
+          created_at?: string
+          id?: string
+          replied_at?: string | null
+          reply?: string | null
+          status?: string
+          subject?: string
+        }
+        Relationships: []
+      }
+      custom_lead_scripts: {
+        Row: {
+          insight: string
+          lead_id: number
+          opener: string
+        }
+        ComputedFields: never
+        Insert: {
+          insight: string
+          lead_id: number
+          opener: string
+        }
+        Update: {
+          insight?: string
+          lead_id?: number
+          opener?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_lead_scripts_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: true
+            referencedRelation: "custom_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_leads: {
+        Row: {
+          created_at: string
+          hint: string
+          id: number
+          ind: string
+          pain: string
+          source: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          hint: string
+          id?: never
+          ind: string
+          pain: string
+          source: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          hint?: string
+          id?: never
+          ind?: string
+          pain?: string
+          source?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      member_flags: {
+        Row: {
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      owner_emails: {
+        Row: {
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+        }
+        Update: {
+          email?: string
+        }
+        Relationships: []
+      }
       paypal_catalog: {
         Row: {
           client_id: string
@@ -52,6 +223,34 @@ export type Database = {
           created_at?: string
           event_type?: string
           id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          industry: string
+          messaging_id: string
+          name: string
+          phone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          industry?: string
+          messaging_id?: string
+          name?: string
+          phone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          industry?: string
+          messaging_id?: string
+          name?: string
+          phone?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -114,11 +313,76 @@ export type Database = {
         }
         Relationships: []
       }
+      ticket_categories: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_members: {
+        Args: { _limit: number; _offset: number; _search: string }
+        Returns: {
+          email: string
+          joined: string
+          name: string
+          plan: number
+          status: string
+          sub_status: string
+          total: number
+          user_id: string
+        }[]
+      }
+      admin_snapshot: { Args: Record<PropertyKey, never>; Returns: Json }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       return_sign_in_attempt: { Args: { _key: string }; Returns: undefined }
       take_sign_in_attempt: {
         Args: { _key: string; _limit: number; _window: string }
@@ -126,7 +390,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -253,6 +517,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

@@ -8,7 +8,9 @@ import en from '../lib/lead-pool/en.json';
 import ja from '../lib/lead-pool/ja.json';
 import ko from '../lib/lead-pool/ko.json';
 import { isPreviewHost } from '../lib/preview-host';
-import { openDashboard } from '../lib/admin.server';
+import { issueToken, openDashboard, tokenValid } from '../lib/admin.server';
+import { closingSteps, regionDetail, regionLabel, regionOf, regions } from '../lib/regions';
+import { hasFullAccess } from '../lib/billing';
 
 describe('product rules', () => {
  it('shows simulation only on recognised preview hosts, not published sites', () => { for (const host of ['localhost','id-preview--abc.lovable.app','id-preview-6--abc.lovable.app','preview-abc123--slug.lovable.app']) expect(isPreviewHost(host)).toBe(true); for (const host of ['leadgen.lovable.app','leadgen.com','id-preview--abc.evil.com','id-preview--abc.lovable.app.evil.com']) expect(isPreviewHost(host)).toBe(false); });
@@ -27,4 +29,42 @@ describe('product rules', () => {
  it('writes a different template on the next click', () => expect(videoScript('弱電',0,2)).not.toEqual(videoScript('弱電',0,1)));
  it('schedules the billing reminder three days before the charge', () => expect(reminderDate(new Date('2027-01-10T00:00:00Z')).toISOString()).toBe('2027-01-07T00:00:00.000Z'));
  it('refuses a short configured admin password before any dashboard access', async () => { const previous=process.env['ADMIN_DASHBOARD_PASSWORD']; process.env['ADMIN_DASHBOARD_PASSWORD']='short'; expect(await openDashboard('short','test')).toEqual({status:'setup'}); if(previous) process.env['ADMIN_DASHBOARD_PASSWORD']=previous; else delete process.env['ADMIN_DASHBOARD_PASSWORD']; });
+
+ it('offers the seven target regions with their published buyer counts', () => {
+  expect(regions.map(r => [r.key, r.count])).toEqual([['global', 1280000], ['tw', 145200], ['us', 380500], ['jp', 192400], ['kr', 168900], ['sgmy', 118300], ['hkmo', 105600]]);
+  expect(regionLabel(regionOf('tw'), 0)).toBe('🇹🇼 台灣 (Taiwan - 145,200+ 精準買家)');
+  expect(regionLabel(regionOf('global'), 0)).toBe('🌍 全球市場 (Global - 1,280,000+ 精準買家)');
+  expect(regionOf('nowhere').key).toBe('global');
+ });
+ it('localises every buyer to the region currency with a three-step closing guide', () => {
+  expect(regionDetail(regionOf('tw'), 1, 0).budget).toContain('25,600');
+  expect(regionDetail(regionOf('jp'), 1, 3).budget).toMatch(/120,000/);
+  for (const region of regions) for (const lang of [0, 1, 2, 3, 4] as const) {
+   const detail = regionDetail(region, 7, lang);
+   const steps = closingSteps('hello', detail, lang);
+   expect(detail.city && detail.pain && detail.pay).toBeTruthy();
+   expect(steps).toHaveLength(3);
+   expect(steps[0]).toBe('hello');
+   expect(steps[1]).toContain(detail.city);
+   expect(steps[2]).toContain(detail.budget);
+   expect(steps.join('')).not.toMatch(/\{(city|budget|pay)\}/);
+  }
+ });
+ it('gives owners and VIP members full access free, and suspended members none', () => {
+  expect(hasFullAccess({ admin: true, status: 'active' }, false)).toBe(true);
+  expect(hasFullAccess({ admin: false, status: 'vip' }, false)).toBe(true);
+  expect(hasFullAccess({ admin: false, status: 'active' }, false)).toBe(false);
+  expect(hasFullAccess({ admin: false, status: 'active' }, true)).toBe(true);
+  expect(hasFullAccess({ admin: false, status: 'suspended' }, true)).toBe(false);
+ });
+ it('accepts an admin pass only while it is unexpired and signed with the private password', () => {
+  const key = 'a-long-private-key';
+  const pass = issueToken(key, 1000);
+  expect(tokenValid(pass, key, 2000)).toBe(true);
+  expect(tokenValid(pass, key, 1000 + 31 * 60_000)).toBe(false);
+  expect(tokenValid(pass, 'another-private-key', 2000)).toBe(false);
+  expect(tokenValid(`${9e15}.${pass.split('.')[1]}`, key, 2000)).toBe(false);
+  expect(tokenValid(undefined, key)).toBe(false);
+  expect(tokenValid(pass, null, 2000)).toBe(false);
+ });
 });

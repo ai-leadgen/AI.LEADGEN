@@ -43,3 +43,8 @@ export function subscriptionFields(paypal: PayPalSubscription, previousPaidThrou
     cancelled_at: paypal.status === 'CANCELLED' ? paypal.status_update_time ?? now.toISOString() : null,
   };
 }
+
+export type MemberStatus = 'active' | 'vip' | 'suspended';
+export type Access = { admin: boolean; status: MemberStatus };
+/** Owners and complimentary VIP members get everything free; a suspended member gets nothing, even if paying. */
+export const hasFullAccess = (access: Access, paid: boolean) => access.status !== 'suspended' && (access.admin || access.status === 'vip' || paid);

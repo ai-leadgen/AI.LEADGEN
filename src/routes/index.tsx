@@ -5,14 +5,21 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, AudioLines, BadgeCheck, BellRing, BriefcaseBusiness, Check, ChevronDown, CircleCheck, Clapperboard, Copy, Download, Flame, Globe2, KeyRound, Lightbulb, LoaderCircle, LockKeyhole, MailCheck, MapPin, MessageCircle, Play, Search, ShieldCheck, Sparkles, Target, TrendingUp, Users, Zap } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { featureText, leadCardLimit, industries, industryNames, industryRoles, isAnnual, languages, monthlyRevenue, originalPrices, planFeatures, planNames, prices, reminderDate, t, usd, type CopyKey, type Industry, type Language } from '@/lib/content';
+import { featureText, leadCardLimit, industries, industryNames, industryRoles, isAnnual, languages, originalPrices, planFeatures, planNames, prices, reminderDate, t, usd, type CopyKey, type Industry, type Language } from '@/lib/content';
 import { keywordLeads, videoScript, type LeadView, type ScriptPart } from '@/lib/leads';
 import { getLeadPool, getMemberLeads, getPreviewMemberLeads } from '@/lib/leads.functions';
 import { openAdminDashboard } from '@/lib/admin.functions';
-import type { AdminDashboard } from '@/lib/admin.server';
+import { getMyAccount } from '@/lib/account.functions';
+import { getSiteData } from '@/lib/site.functions';
+import { x } from '@/lib/i18n';
+import { closingSteps, regionDetail, regionLabel, regionOf, regions } from '@/lib/regions';
+import { AdminDashboard } from '@/components/AdminDashboard';
+import { AccountPanel } from '@/components/AccountPanel';
+import { ContactForm } from '@/components/ContactForm';
+import { AnnouncementTicker } from '@/components/AnnouncementTicker';
 import { generateVideoScript } from '@/lib/video-script.functions';
 import { isPreviewHost } from '@/lib/preview-host';
-import { billingState, canSubscribe, hasPaidAccess, PAYPAL_TEST_MODE, renewalNoticeDue, type BillingState } from '@/lib/billing';
+import { billingState, canSubscribe, hasFullAccess, hasPaidAccess, PAYPAL_TEST_MODE, renewalNoticeDue, type BillingState } from '@/lib/billing';
 import { cancelMySubscription, confirmPlanSubscription, getMySubscription, startPlanSubscription } from '@/lib/billing.functions';
 import { PayPalSubscribeButton } from '@/components/PayPalSubscribeButton';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,27 +27,28 @@ import { lovable } from '@/integrations/lovable';
 import logoAsset from '@/assets/leadgen-logo.png.asset.json';
 
 const poolOptions = (lang: Language) => queryOptions({ queryKey: ['lead-pool', lang], queryFn: () => getLeadPool({ data: { lang } }), staleTime: Infinity });
+const siteOptions = queryOptions({ queryKey: ['site'], queryFn: () => getSiteData(), staleTime: 60_000 });
 
 export const Route = createFileRoute('/')({
-  validateSearch: (s: Record<string, unknown>): { q?: string; role?: string; ind?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { q?: string; role?: string; ind?: string; rg?: string } => ({
+    ...(typeof s['rg'] === 'string' ? { rg: s['rg'] } : {}),
     ...(typeof s['q'] === 'string' ? { q: s['q'] } : {}),
     ...(typeof s['role'] === 'string' ? { role: s['role'] } : {}),
     ...(typeof s['ind'] === 'string' ? { ind: s['ind'] } : {}),
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(poolOptions(0)),
+  loader: async ({ context }) => { const [pool, site] = await Promise.all([context.queryClient.ensureQueryData(poolOptions(0)), context.queryClient.ensureQueryData(siteOptions)]); return { pool, site }; },
   head: () => ({ meta: [{ title: 'AI LeadGen · AI 獲客神隊友' }, { name: 'description', content: 'Discover high-intent buyers, value-first icebreakers, and short-video scripts. Your smarter AI sales teammate.' }, { property: 'og:title', content: 'AI LeadGen · Your AI sales teammate' }, { property: 'og:description', content: 'Less prospecting. More closing. Explore your next sales opportunity.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' }] }),
   errorComponent: () => <p className="route-message">Something went wrong loading this page. Please refresh.</p>,
   notFoundComponent: () => <p className="route-message">Page not found.</p>,
   component: Index,
 });
 
-type Modal = 'member' | 'video' | 'admin' | 'dashboard' | 'checkout' | 'terms' | 'privacy' | 'refund' | 'install' | null;
+type Modal = 'member' | 'video' | 'admin' | 'dashboard' | 'checkout' | 'terms' | 'privacy' | 'refund' | 'install' | 'contact' | null;
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 const roleKeys: CopyKey[] = ['insurance', 'sales', 'business', 'financial'];
 const roleIcons = [ShieldCheck, TrendingUp, BriefcaseBusiness, BadgeCheck];
 const locales = ['zh-TW', 'zh-CN', 'en-US', 'ja-JP', 'ko-KR'];
 const agoLabels = ['分鐘前', '分钟前', 'min ago', '分前', '분 전'];
-const currency = (amount: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
 const SCRIPT_COPY_ID = -1;
 const statusKeys: Record<Exclude<BillingState, 'none'>, CopyKey> = { active: 'stActive', ending: 'stEnding', pastDue: 'stPastDue', ended: 'stEnded' };
 const GoogleLogo = () => <svg aria-hidden="true" width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" /><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" /><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" /><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" /></svg>;
@@ -58,15 +66,17 @@ function Index() {
   const [aiScript, setAiScript] = useState<ScriptPart[] | null>(null);
   const [templateLoading, setTemplateLoading] = useState(false);
   const [member, setMember] = useState<{ id: string; email: string } | null>(null);
-  const [authForm, setAuthForm] = useState({ email: '', password: '' });
+  const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
+  const [signUpMode, setSignUpMode] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  const [steps, setSteps] = useState<Record<number, number>>({});
   const [authBusy, setAuthBusy] = useState(false);
   const [pending, setPending] = useState<{ email: string; code: string } | null>(null);
   const [previewMember, setPreviewMember] = useState<string | null>(null);
   const [otp, setOtp] = useState('');
   const [adminPass, setAdminPass] = useState('');
   const [adminError, setAdminError] = useState<'wrong' | 'locked' | 'setup' | null>(null);
-  const [dash, setDash] = useState<AdminDashboard | null>(null);
-  const [canceled, setCanceled] = useState<number[]>([]);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
   const [cancelAsk, setCancelAsk] = useState(false);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -76,10 +86,12 @@ function Index() {
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
   const tr = (key: CopyKey) => t(key, lang);
+  const tx = (key: Parameters<typeof x>[0]) => x(key, lang);
 
   // Everyone gets the teaser pool; the server adds full insights and scripts only for signed-in members.
-  const initialPool = Route.useLoaderData();
-  const pool = useQuery({ ...poolOptions(lang), ...(lang === 0 ? { initialData: initialPool } : {}), placeholderData: keepPreviousData });
+  const loaded = Route.useLoaderData();
+  const site = useQuery({ ...siteOptions, initialData: loaded.site }).data;
+  const pool = useQuery({ ...poolOptions(lang), ...(lang === 0 ? { initialData: loaded.pool } : {}), placeholderData: keepPreviousData });
   const fetchMemberLeads = useServerFn(getMemberLeads);
   const fetchPreviewLeads = useServerFn(getPreviewMemberLeads);
   const access = member !== null || previewMember !== null;
@@ -88,7 +100,13 @@ function Index() {
   const subQuery = useQuery({ queryKey: ['subscription', member?.id], queryFn: () => fetchSubscription(), enabled: member !== null });
   const sub = member ? subQuery.data ?? null : null;
   const billing = billingState(sub);
-  const paid = hasPaidAccess(billing);
+  // Role and status come from the server: owners and VIP members get everything free, suspended members nothing.
+  const fetchAccount = useServerFn(getMyAccount);
+  const accountQuery = useQuery({ queryKey: ['account', member?.id], queryFn: () => fetchAccount(), enabled: member !== null });
+  const account = member ? accountQuery.data ?? null : null;
+  const owner = account?.admin === true;
+  const paid = account ? hasFullAccess(account, hasPaidAccess(billing)) : hasPaidAccess(billing);
+  const region = regionOf(search.rg);
   const secrets = useQuery({ queryKey: ['member-leads', lang, member?.id ?? previewMember, paid], queryFn: () => member ? fetchMemberLeads({ data: { lang } }) : fetchPreviewLeads({ data: { lang } }), enabled: access, staleTime: Infinity });
 
   const role = Number(search.role ?? -1);
@@ -113,7 +131,7 @@ function Index() {
     mutationFn: (password: string) => openAdmin({ data: { password } }),
     onSuccess: result => {
       if (result.status !== 'ok') return setAdminError(result.status);
-      setDash(result.dashboard); setAdminPass(''); setAdminError(null); setModal('dashboard');
+      setAdminToken(result.token); setAdminPass(''); setAdminError(null); setModal('dashboard');
     },
     onError: () => setAdminError('locked'),
   });
@@ -155,7 +173,7 @@ function Index() {
   useEffect(() => { document.documentElement.lang = ['zh-Hant', 'zh-Hans', 'en', 'ja', 'ko'][lang] ?? 'en'; }, [lang]);
 
   // Filters live in the URL; resetScroll:false keeps the page where the visitor is.
-  const setSearch = (patch: { q?: string; role?: string; ind?: string }) => navigate({ to: '.', search: prev => ({ ...prev, ...patch }), replace: true, resetScroll: false });
+  const setSearch = (patch: { q?: string; role?: string; ind?: string; rg?: string }) => navigate({ to: '.', search: prev => ({ ...prev, ...patch }), replace: true, resetScroll: false });
   function notify(text: string, ok: boolean) {
     setToast({ text, ok });
     window.clearTimeout(toastTimer.current);
@@ -179,22 +197,38 @@ function Index() {
     setTemplateLoading(true);
     scriptTimer.current = window.setTimeout(() => { setGenerated(next); setTemplateLoading(false); }, 900);
   }
-  const formReady = () => authForm.email.trim().length > 3 && authForm.password.length >= 6;
+  const signInReady = () => authForm.email.trim().length > 3 && authForm.password.length >= 6;
+  const closeAuth = () => { setAuthForm({ name: '', email: '', password: '' }); setSent(null); setSignUpMode(false); };
   async function signIn() {
-    if (!formReady()) return notify(tr('authFail'), false);
+    if (!signInReady()) return notify(tr('authFail'), false);
     setAuthBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: authForm.email.trim(), password: authForm.password });
+    const email = authForm.email.trim();
+    const { error } = await supabase.auth.signInWithPassword({ email, password: authForm.password });
     setAuthBusy(false);
+    if (error?.code === 'email_not_confirmed') return setSent(email);
     if (error) return notify(tr('authFail'), false);
-    setAuthForm({ email: '', password: '' }); setModal(null);
+    closeAuth(); setModal(null);
   }
   async function register() {
-    if (!formReady()) return notify(tr('authFail'), false);
+    const email = authForm.email.trim();
+    const name = authForm.name.trim();
+    if (!name || email.length < 4) return notify(tx('needName'), false);
+    if (authForm.password.length < 8) return notify(tx('weakPass'), false);
     setAuthBusy(true);
-    const { error } = await supabase.auth.signUp({ email: authForm.email.trim(), password: authForm.password, options: { emailRedirectTo: window.location.origin } });
+    const { data, error } = await supabase.auth.signUp({ email, password: authForm.password, options: { emailRedirectTo: window.location.origin, data: { name } } });
     setAuthBusy(false);
-    if (error) return notify(tr('authFail'), false);
-    notify(tr('emailSent'), true);
+    if (error) return notify(error.code === 'user_already_exists' ? tr('exists') : error.code === 'weak_password' ? tx('weakPass') : tx('signUpFail'), false);
+    // An address that is already registered comes back without identities.
+    if (data.user && data.user.identities?.length === 0) return notify(tr('exists'), false);
+    if (data.session) { closeAuth(); return setModal(null); }
+    setSent(email);
+  }
+  async function resendConfirmation() {
+    if (!sent) return;
+    setAuthBusy(true);
+    const { error } = await supabase.auth.resend({ type: 'signup', email: sent, options: { emailRedirectTo: window.location.origin } });
+    setAuthBusy(false);
+    notify(tx(error ? 'tryAgain' : 'resent'), !error);
   }
   function previewCode() {
     if (!preview) return;
@@ -205,7 +239,7 @@ function Index() {
     if (!pending || otp !== pending.code) return notify(tr('codeWrong'), false);
     // This verifies only a simulated preview session. It never confirms an email or enables live AI.
     setPreviewMember(pending.email);
-    setPending(null); setOtp(''); setAuthForm({ email: '', password: '' }); setModal(null);
+    setPending(null); setOtp(''); closeAuth(); setModal(null);
     notify(tr('verified'), true);
   }
   async function googleSignIn() {
@@ -217,26 +251,31 @@ function Index() {
     await queryClient.cancelQueries({ queryKey: ['member-leads'] });
     queryClient.removeQueries({ queryKey: ['member-leads'] });
     queryClient.removeQueries({ queryKey: ['subscription'] });
+    queryClient.removeQueries({ queryKey: ['account'] });
+    queryClient.removeQueries({ queryKey: ['admin'] });
     await supabase.auth.signOut();
     setPreviewMember(null);
     setAiScript(null);
   }
   function confirmPlan() { notify(tr('needMember'), false); setModal('member'); }
   function closeModal() {
-    if (modal === 'dashboard') { setDash(null); setCanceled([]); }
+    if (modal === 'dashboard') { setAdminToken(null); queryClient.removeQueries({ queryKey: ['admin'] }); }
     setModal(null); setAdminError(null); setAdminPass(''); setCancelAsk(false);
   }
-  const packText = (lead: LeadView) => `${lead.title}\n\n【${tr('pain')}】\n${lead.pain}\n\n【${tr('insight')}】\n${lead.insight ?? ''}\n\n【${tr('opener')}】\n${lead.opener ?? ''}`;
+  const stepKeys = ['step1', 'step2', 'step3'] as const;
+  const packText = (lead: LeadView, pain: string, guide: string[]) => `${lead.title}\n\n【${tr('pain')}】\n${pain}\n\n【${tr('insight')}】\n${lead.insight ?? ''}\n\n${guide.map((text, i) => `【${tx(stepKeys[i] ?? 'step1')}】\n${text}`).join('\n\n')}`;
   const scriptText = () => script.map(part => `【${tr(part.key)}】\n${tr('shot')}：${part.shot}\n${part.line}`).join('\n\n');
-  const formatDate = (date: Date) => date.toLocaleDateString(locales[lang], { month: 'short', day: 'numeric' });
   const longDate = (value: string | Date) => new Date(value).toLocaleDateString(locales[lang], { year: 'numeric', month: 'short', day: 'numeric' });
   const period = (i: number) => tr(isAnnual(i) ? 'year' : 'month');
-  const modalTitle = modal === 'member' ? tr('login') : modal === 'video' ? tr('studio') : modal === 'admin' ? tr('admin') : modal === 'dashboard' ? `👑 ${tr('dashboard')}` : modal === 'checkout' ? tr('checkout') : modal === 'install' ? tr('install') : modal ? tr(modal) : '';
-  const modalNote = modal === 'member' ? tr('memberSub') : modal === 'dashboard' ? tr('demoNotice') : modal === 'checkout' ? tr('checkoutSub') : modal === 'video' ? tr(member ? 'liveAi' : 'template') : modal === 'terms' || modal === 'privacy' || modal === 'refund' ? tr('legalDraft') : '';
-  const mrr = dash ? prices.reduce((sum, price, i) => sum + monthlyRevenue(price, dash.subscribers[i] ?? 0, isAnnual(i)), 0) : 0;
+  const modalTitle = modal === 'member' ? (member ? tx('myAccount') : tr('login')) : modal === 'contact' ? tx('contact') : modal === 'video' ? tr('studio') : modal === 'admin' ? tr('admin') : modal === 'dashboard' ? `👑 ${tx('ownerButton')}` : modal === 'checkout' ? tr('checkout') : modal === 'install' ? tr('install') : modal ? tr(modal) : '';
+  const modalNote = modal === 'member' ? (member ? member.email : tr('memberSub')) : modal === 'contact' ? tx('contactSub') : modal === 'dashboard' ? '' : modal === 'checkout' ? tr('checkoutSub') : modal === 'video' ? tr(member ? 'liveAi' : 'template') : modal === 'terms' || modal === 'privacy' || modal === 'refund' ? tr('legalDraft') : '';
 
   const leadCard = (lead: LeadView) => {
     const open = access && lead.insight !== null && lead.opener !== null;
+    const detail = regionDetail(region, lead.id, lang);
+    const pain = `${lead.pain} ${detail.pain}`;
+    const guide = closingSteps(lead.opener ?? '', detail, lang);
+    const step = steps[lead.id] ?? 0;
     return <article className={open ? 'lead-card' : 'lead-card locked'} key={lead.id} data-testid={`lead-${lead.id}`}>
       <div className="card-inner">
         <div className="lead-top">
@@ -245,13 +284,15 @@ function Index() {
         </div>
         <h3>{lead.title}</h3>
         <div className="source-meta"><MapPin size={11} /><span className="source-tag">{tr('source')}：{lead.source}</span><span className="meta-dot">·</span><span>{lead.minutes} {agoLabels[lang]}</span><span className="source-demo">{tr('sample')}</span></div>
-        <div className="pain-box"><span className="box-label"><Target size={13} />{tr('pain')}</span><p>{lead.pain}</p></div>
+        <div className="region-meta"><span>{region.flag} {detail.city}</span><span>{tx('budget')} <b>{detail.budget}</b></span></div>
+        <div className="pain-box"><span className="box-label"><Target size={13} />{tr('pain')}</span><p>{pain}</p></div>
         {open ? <>
           <div className="insight-box"><span className="box-label"><Lightbulb size={14} />{tr('insight')}</span><p>{lead.insight}</p></div>
-          <div className="opener-box"><span className="box-label"><MessageCircle size={13} />{tr('opener')}</span><p>“{lead.opener}”</p></div>
+          <div className="step-tabs" role="tablist" aria-label={tx('engine')}>{stepKeys.map((key, i) => <button type="button" role="tab" aria-selected={step === i} className={step === i ? 'selected' : ''} key={key} onClick={() => setSteps(all => ({ ...all, [lead.id]: i }))}>{tx(key)}</button>)}</div>
+          <div className="opener-box" role="tabpanel"><span className="box-label"><MessageCircle size={13} />{tx(stepKeys[step] ?? 'step1')}</span><p>“{guide[step]}”</p></div>
           <div className="card-actions">
-            <button type="button" className="pack-button" onClick={() => copyText(packText(lead), lead.id + 0.5)}>{tr('pack')}</button>
-            <button type="button" className={copied === lead.id ? 'copy-button is-copied' : 'copy-button'} onClick={() => copyText(lead.opener ?? '', lead.id)}>{copied === lead.id ? <Check size={13} /> : <Copy size={13} />} {tr(copied === lead.id ? 'copied' : 'clone')}</button>
+            <button type="button" className="pack-button" onClick={() => copyText(packText(lead, pain, guide), lead.id + 0.5)}>{tr('pack')}</button>
+            <button type="button" className={copied === lead.id + step / 10 ? 'copy-button is-copied' : 'copy-button'} onClick={() => copyText(guide[step] ?? '', lead.id + step / 10)}>{copied === lead.id + step / 10 ? <Check size={13} /> : <Copy size={13} />} {copied === lead.id + step / 10 ? tr('copied') : tx('copyStep')}</button>
           </div>
         </> : <div className="gated">
           <div aria-hidden="true" inert>
@@ -286,14 +327,16 @@ function Index() {
 
   return <div className="app-shell">
     <header className="site-header"><div className="header-inner">
-      <a className="brand" href="#top" aria-label="AI LeadGen · AI 獲客神隊友"><img className="header-logo" src={logoAsset.url} alt="AI 獲客神隊友 logo" width={153} height={153} fetchPriority="high" /><span className="brand-text"><strong className="brand-name">AI LeadGen</strong><strong className="brand-name">{lang === 1 ? 'AI 获客神队友' : 'AI 獲客神隊友'}</strong></span></a>
+      <a className="brand" href="#top" aria-label="AI LeadGen · AI 獲客神隊友"><img className="header-logo" src={logoAsset.url} alt="AI 獲客神隊友 logo" width={153} height={153} fetchPriority="high" /><span className="brand-text"><strong className="brand-name">AI LeadGen</strong><strong className="brand-name">{lang === 1 ? '获客神队友' : '獲客神隊友'}</strong></span></a>
       <nav className="desktop-nav" aria-label={tr('radar')}><a href="#buyers">{tr('radar')}</a><button type="button" onClick={() => setModal('video')}>{tr('video')}</button><a href="#pricing">{tr('pricing')}</a></nav>
       <div className="header-actions">
         <DropdownMenu><DropdownMenuTrigger className="language-button" aria-label="Language"><Globe2 size={16} /><span>{languages[lang]}</span><ChevronDown size={12} /></DropdownMenuTrigger><DropdownMenuContent align="end">{languages.map((label, i) => <DropdownMenuItem key={label} onClick={() => { setLang(i as Language); setCopied(null); }}>{label}{lang === i && <Check size={14} />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
         <button type="button" className="install-button" aria-label={tr('install')} onClick={install}><Download size={15} /><span>{tr('install')}</span></button>
-        <button type="button" className="login-button" aria-label={tr(access ? 'account' : 'login')} disabled={!hydrated} onClick={() => setModal('member')}>{access ? <CircleCheck size={15} /> : <Users size={15} />}<span>{tr(access ? 'account' : 'login')}</span></button>
+        {owner && <button type="button" className="vip-dash-button" data-testid="owner-admin" aria-label={tx('ownerButton')} onClick={() => { setAdminToken(null); setModal('dashboard'); }}>👑<span>{tx('ownerButton')}</span></button>}
+        <button type="button" className="login-button" aria-label={access ? tx('myAccount') : tr('login')} disabled={!hydrated} onClick={() => setModal('member')}>{access ? <CircleCheck size={15} /> : <Users size={15} />}<span>{access ? tx('myAccount') : tr('login')}</span></button>
       </div>
     </div></header>
+    <AnnouncementTicker items={site.announcements} label={tx('announce')} pauseLabel={tx('pause')} playLabel={tx('play')} />
     {sub && sub.nextBillingAt && renewalNoticeDue(sub) && <div className="renew-bar" role="status" data-testid="renew-bar"><BellRing size={15} /><span>{tr('renewSoon').replace('{p}', planNames[sub.plan] ?? '').replace('{d}', longDate(sub.nextBillingAt)).replace('{a}', usd(prices[sub.plan] ?? 0))}</span><button type="button" onClick={() => setModal('member')}>{tr('manage')}</button></div>}
     <main id="top">
       <section className="hero"><div className="hero-grid" /><div className="hero-content"><div className="hero-eyebrow"><span className="status-dot" /><span>{tr('eyebrow')}</span><ArrowUpRight size={13} /></div><h1>{tr('headline1')}<br />{tr('headline2')}<span className="gold-line">{tr('headline3')}</span></h1><p className="hero-intro">{tr('intro')}</p><div className="hero-ctas"><a className="button-gold" href="#buyers"><Zap size={17} fill="currentColor" />{tr('cta')}<ArrowRight size={17} /></a><a className="button-outline" href="#pricing">{tr('cta2')}<ArrowUpRight size={16} /></a></div><div className="hero-benefits">{(['noCard', 'five', 'market'] as CopyKey[]).map(key => <span key={key}><CircleCheck size={13} />{tr(key)}</span>)}</div></div>
@@ -304,6 +347,12 @@ function Index() {
 
       <section className="buyers-section section-container" id="buyers">
         <div className="section-heading"><div><div className="section-kicker"><span /> {tr('radar')}</div><h2>{tr('daily')}<span className="count-badge" data-testid="lead-count">{all.length}</span></h2><p>{tr('dailySub')}</p></div><div className="update-pill"><span className="status-dot" />{tr('updated')}<span>·</span>{tr('sample')}</div></div>
+        <div className="region-bar" role="group" aria-label={tx('regionLabel')}>
+          <span className="region-title"><MapPin size={15} />{tx('regionLabel')}{lang !== 2 && ' (Target Region)'}</span>
+          <div className="region-options">{regions.map(item => <button type="button" key={item.key} className={region.key === item.key ? 'selected' : ''} aria-pressed={region.key === item.key} disabled={!hydrated} onClick={() => setSearch({ rg: item.key })}>{regionLabel(item, lang)}</button>)}</div>
+        </div>
+        <div className="crawler-badge" role="status"><span className="status-dot" />{tx('crawlerBadge')}</div>
+        <div className="engine-strip"><strong>{tx('engine')}</strong><span>{tx('engineSub')}</span><ol>{stepKeys.map(key => <li key={key}>{tx(key)}</li>)}</ol></div>
         <div className="filter-row">
           <div className="filter-tabs"><button type="button" className={ind ? '' : 'selected'} onClick={() => setSearch({ ind: '' })}><Globe2 size={14} /> {tr('all')}</button>{industries.map(key => <button type="button" className={ind === key ? 'selected' : ''} key={key} onClick={() => setSearch({ ind: key })}>{industryNames[key as Industry][lang]}</button>)}</div>
           <label className="search-field"><Search size={16} /><input aria-label={tr('search')} placeholder={tr('search')} value={search.q ?? ''} maxLength={40} onChange={e => setSearch({ q: e.target.value })} /></label>
@@ -323,7 +372,7 @@ function Index() {
         <div className="billing-legal"><ShieldCheck size={18} /><div><p>{tr('billing')}</p>{PAYPAL_TEST_MODE && <small>{tr('testNotice')}</small>}</div></div>
       </section>
     </main>
-    <footer className="site-footer"><div className="footer-top section-container"><div className="brand"><span className="brand-text"><strong className="brand-name">AI LeadGen</strong><small>{tr('footer')}</small></span></div><div className="footer-links">{(['terms', 'privacy', 'refund'] as const).map(key => <button type="button" key={key} onClick={() => setModal(key)}>{tr(key)}</button>)}</div></div><div className="footer-bottom section-container"><span>© 2026 AI LeadGen（JUI-KUANG CHU）</span><span><span className="status-dot" />{tr('sample')} · USD<button type="button" className="admin-lock" aria-label="Admin" disabled={!hydrated} onClick={() => setModal('admin')}><LockKeyhole size={11} /></button></span></div></footer>
+    <footer className="site-footer"><div className="footer-top section-container"><div className="brand"><span className="brand-text"><strong className="brand-name">AI LeadGen</strong><small>{tr('footer')}</small></span></div><div className="footer-links">{(['terms', 'privacy', 'refund'] as const).map(key => <button type="button" key={key} onClick={() => setModal(key)}>{tr(key)}</button>)}<a href="#pricing">{tx('memberPlan')}</a><button type="button" disabled={!hydrated} onClick={() => setModal('contact')}>{tx('contact')}</button></div></div><div className="footer-bottom section-container"><span>© 2026 AI LeadGen（JUI-KUANG CHU）</span><span><span className="status-dot" />{tr('sample')} · USD<button type="button" className="admin-lock" aria-label="Admin" disabled={!hydrated} onClick={() => setModal('admin')}><LockKeyhole size={11} /></button></span></div></footer>
 
     <Dialog open={modal !== null} onOpenChange={open => { if (!open) closeModal(); }}>
       <DialogContent closeLabel={tr('close')} onInteractOutside={e => { if (modal === 'checkout') e.preventDefault(); }} className={`app-dialog ${modal === 'dashboard' ? 'dashboard-dialog' : ''}`}>
@@ -331,6 +380,9 @@ function Index() {
         <DialogDescription>{modalNote}</DialogDescription>
         {modal === 'member' && (access
           ? <div className="member-card"><span className="lock-icon"><MailCheck size={21} /></span><strong>{member?.email ?? previewMember}</strong><span className="verified-badge"><CircleCheck size={13} />{tr(member ? 'verifiedMember' : 'previewMember')}</span>
+            {account?.status === 'suspended' && <p className="form-error" role="alert">{tx('suspended')}</p>}
+            {member && account && <p className="plan-line" data-testid="member-plan"><b>{tx('memberPlan')}</b>{owner ? `👑 ${tx('ownerPlan')}` : account.status === 'vip' ? tx('vipPlan') : sub && hasPaidAccess(billing) ? `${planNames[sub.plan]} · ${usd(prices[sub.plan] ?? 0)} USD ${period(sub.plan)}` : tx('freePlan')}</p>}
+            {member && account && <AccountPanel key={member.id} lang={lang} profile={account.profile} notify={notify} onSaved={() => void queryClient.invalidateQueries({ queryKey: ['account'] })} />}
             {member && <div className="sub-panel" data-testid="subscription">
               <h4 className="dashboard-heading">{tr('mySub')}</h4>
               {subQuery.isPending ? <LoaderCircle className="spin" size={16} /> : !sub || billing === 'none' ? <p>{tr('noSub')}</p> : <>
@@ -353,14 +405,21 @@ function Index() {
               <input id="otp" className="dialog-input otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, ''))} />
               <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('verify')}</button><button className="button-outline" type="button" disabled={authBusy} onClick={previewCode}>{tr('resend')}</button></div>
             </form>
-            : <form className="member-box" onSubmit={e => { e.preventDefault(); void signIn(); }}>
-              <input className="dialog-input" type="email" aria-label={tr('email')} placeholder={tr('email')} autoComplete="email" value={authForm.email} onChange={e => setAuthForm(form => ({ ...form, email: e.target.value }))} />
-              <input className="dialog-input" type="password" aria-label={tr('password')} placeholder={tr('password')} autoComplete="current-password" value={authForm.password} onChange={e => setAuthForm(form => ({ ...form, password: e.target.value }))} />
-              <div><button className="button-gold" type="submit" disabled={authBusy}>{tr('signIn')}</button><button className="button-outline" type="button" disabled={authBusy} onClick={() => void register()}>{authBusy && <LoaderCircle className="spin" size={14} />}{tr('signUp')}</button></div>
-              {preview && <button type="button" className="preview-verify-button" onClick={previewCode}>{tr('previewVerify')}</button>}
-              <span className="auth-divider">{tr('or')}</span>
-              <button type="button" className="google-button" onClick={() => void googleSignIn()}><GoogleLogo />{tr('google')}</button>
-            </form>)}
+            : sent
+              ? <div className="member-box" data-testid="confirm-sent"><strong><MailCheck size={15} />{tx('sentTitle')}</strong><p className="sent-text">{tx('sentBody').replace('{email}', sent)}</p>
+                <div><button className="button-gold" type="button" disabled={authBusy} onClick={() => void resendConfirmation()}>{authBusy && <LoaderCircle className="spin" size={14} />}{tx('resendMail')}</button><button className="button-outline" type="button" onClick={closeAuth}>{tx('backToLogin')}</button></div>
+                {preview && <button type="button" className="preview-verify-button" onClick={previewCode}>{tr('previewVerify')}</button>}
+              </div>
+              : <form className="member-box" onSubmit={e => { e.preventDefault(); void (signUpMode ? register() : signIn()); }}>
+                <div className="auth-tabs" role="tablist"><button type="button" role="tab" aria-selected={!signUpMode} className={signUpMode ? '' : 'selected'} onClick={() => setSignUpMode(false)}>{tx('tabIn')}</button><button type="button" role="tab" aria-selected={signUpMode} className={signUpMode ? 'selected' : ''} onClick={() => setSignUpMode(true)}>{tx('tabUp')}</button></div>
+                {signUpMode && <input className="dialog-input" aria-label={tx('name')} placeholder={tx('name')} autoComplete="name" maxLength={80} value={authForm.name} onChange={e => setAuthForm(form => ({ ...form, name: e.target.value }))} />}
+                <input className="dialog-input" type="email" aria-label={tr('email')} placeholder={tr('email')} autoComplete="email" value={authForm.email} onChange={e => setAuthForm(form => ({ ...form, email: e.target.value }))} />
+                <input className="dialog-input" type="password" aria-label={signUpMode ? tx('password8') : tr('password')} placeholder={signUpMode ? tx('password8') : tr('password')} autoComplete={signUpMode ? 'new-password' : 'current-password'} value={authForm.password} onChange={e => setAuthForm(form => ({ ...form, password: e.target.value }))} />
+                <button className="button-gold" type="submit" disabled={authBusy}>{authBusy && <LoaderCircle className="spin" size={14} />}{signUpMode ? tx('createAccount') : tr('signIn')}</button>
+                {preview && <button type="button" className="preview-verify-button" onClick={previewCode}>{tr('previewVerify')}</button>}
+                <span className="auth-divider">{tr('or')}</span>
+                <button type="button" className="google-button" onClick={() => void googleSignIn()}><GoogleLogo />{tr('google')}</button>
+              </form>)}
         {modal === 'admin' && <form onSubmit={e => { e.preventDefault(); if (adminPass) adminLogin.mutate(adminPass); }}>
           <div className="demo-lock"><KeyRound size={27} /></div>
           <label className="input-label" htmlFor="admin-pass">{tr('adminPass')}</label>
@@ -397,23 +456,12 @@ function Index() {
             ? <p className="member-row"><CircleCheck size={14} />{member.email}<button type="button" onClick={signOut}>{tr('signOut')}</button></p>
             : <div className="member-box"><strong><Sparkles size={14} />{tr('memberTitle')}</strong><small>{tr('memberHint')}</small><button type="button" className="button-outline" onClick={() => setModal('member')}>{tr('login')}<ArrowRight size={14} /></button></div>}
         </div>}
-        {modal === 'dashboard' && dash && <div data-testid="dashboard">
-          <div className="finance-stats"><div><span>MRR · USD</span><strong>{currency(mrr)}</strong></div><div><span>ARR · USD</span><strong>{currency(mrr * 12)}</strong></div><div><span>{tr('active')}</span><strong>{dash.subscribers.reduce((a, b) => a + b, 0)}</strong></div></div>
-          <h3 className="dashboard-heading">{tr('revenue')}</h3>
-          <div className="finance-table"><table><thead><tr><th>{tr('pricing')}</th><th>USD</th><th>{tr('subscribers')}</th><th>MRR · USD</th><th>ARR · USD</th></tr></thead><tbody>{prices.map((price, i) => { const monthly = monthlyRevenue(price, dash.subscribers[i] ?? 0, isAnnual(i)); return <tr key={i}><td>{planNames[i]} <small>{tr(isAnnual(i) ? 'annual' : 'monthly')}</small></td><td>{usd(price)}</td><td>{dash.subscribers[i]}</td><td>{currency(monthly)}</td><td>{currency(monthly * 12)}</td></tr>; })}</tbody></table></div>
-          <h3 className="dashboard-heading">{tr('reminders')}</h3>
-          <ul className="reminder-list">{dash.members.map((person, i) => { const charge = new Date(Date.now() + person.days * 86_400_000); const off = canceled.includes(i); return <li key={person.name}>
-            <div><strong>{person.name}</strong><small>{planNames[person.plan]} · {tr(isAnnual(person.plan) ? 'annual' : 'monthly')} · {usd(prices[person.plan] ?? 0)}</small></div>
-            <div className="dates"><span>{tr('nextCharge')} {formatDate(charge)}</span><span><BellRing size={12} />{tr('remindOn')} {formatDate(reminderDate(charge))}</span></div>
-            <button type="button" disabled={off} onClick={() => setCanceled(list => [...list, i])}>{tr(off ? 'canceledShort' : 'cancelShort')}</button>
-          </li>; })}</ul>
-          {canceled.length > 0 && <p className="success-message" role="status">{tr('canceled')}</p>}
-          <div className="cron-row"><span><Zap size={16} />{tr('cron')}</span><span>{tr('notLive')}</span></div>
-        </div>}
+        {modal === 'dashboard' && <AdminDashboard lang={lang} token={adminToken} builtIn={(pool.data ?? []).map(lead => ({ id: lead.id, title: lead.title, ind: lead.ind }))} />}
+        {modal === 'contact' && <ContactForm lang={lang} categories={site.categories} notify={notify} onDone={() => setModal(null)} />}
         {modal === 'install' && <p className="legal-text">{tr('installHelp')}</p>}
-        {modal === 'terms' && <p className="legal-text">{tr('termsBody')}</p>}
-        {modal === 'privacy' && <p className="legal-text">{tr('privacyBody')}</p>}
-        {modal === 'refund' && <div className="legal-text"><p>{tr('billing')}</p>{PAYPAL_TEST_MODE && <p>{tr('testNotice')}</p>}</div>}
+        {modal === 'terms' && <p className="legal-text legal-long">{tx('termsFull')}</p>}
+        {modal === 'privacy' && <p className="legal-text legal-long">{tx('privacyFull')}</p>}
+        {modal === 'refund' && <div className="legal-text legal-long"><p>{tx('refundFull')}</p>{PAYPAL_TEST_MODE && <p>{tr('testNotice')}</p>}</div>}
       </DialogContent>
     </Dialog>
     {toast && <div className={toast.ok ? 'toast' : 'toast is-error'} role="status">{toast.ok && <CircleCheck size={17} />}{toast.text}</div>}
