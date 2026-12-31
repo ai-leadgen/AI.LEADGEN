@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      paypal_catalog: {
+        Row: {
+          client_id: string
+          created_at: string
+          key: string
+          paypal_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          key: string
+          paypal_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          key?: string
+          paypal_id?: string
+        }
+        Relationships: []
+      }
+      paypal_events: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_type: string
+          id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+        }
+        Relationships: []
+      }
       sign_in_attempts: {
         Row: {
           attempts: number
@@ -30,6 +71,46 @@ export type Database = {
           attempts?: number
           key?: string
           window_start?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          cancelled_at: string | null
+          created_at: string
+          id: string
+          next_billing_at: string | null
+          paid_through: string | null
+          paypal_subscription_id: string
+          plan: number
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancelled_at?: string | null
+          created_at?: string
+          id?: string
+          next_billing_at?: string | null
+          paid_through?: string | null
+          paypal_subscription_id: string
+          plan: number
+          status: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          created_at?: string
+          id?: string
+          next_billing_at?: string | null
+          paid_through?: string | null
+          paypal_subscription_id?: string
+          plan?: number
+          status?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
