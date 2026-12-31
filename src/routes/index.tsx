@@ -107,7 +107,7 @@ function Index() {
   const owner = account?.admin === true;
   const paid = account ? hasFullAccess(account, hasPaidAccess(billing)) : hasPaidAccess(billing);
   const region = regionOf(search.rg);
-  const secrets = useQuery({ queryKey: ['member-leads', lang, member?.id ?? previewMember, paid], queryFn: () => member ? fetchMemberLeads({ data: { lang } }) : fetchPreviewLeads({ data: { lang } }), enabled: access, staleTime: Infinity });
+  const secrets = useQuery({ queryKey: ['member-leads', lang, member?.id ?? previewMember, paid, account?.status], queryFn: () => member ? fetchMemberLeads({ data: { lang } }) : fetchPreviewLeads({ data: { lang } }), enabled: access, staleTime: Infinity });
 
   const role = Number(search.role ?? -1);
   const ind = industries.find(key => key === search.ind);
@@ -116,7 +116,8 @@ function Index() {
   const matched: LeadView[] = (pool.data ?? [])
     .filter(lead => lead.ind !== null && (role < 0 || industryRoles[lead.ind].includes(role)) && (!ind || lead.ind === ind) && `${lead.title} ${lead.pain} ${industryNames[lead.ind][lang]}`.toLowerCase().includes(q.toLowerCase()))
     .map(lead => ({ ...lead, insight: unlocked.get(lead.id)?.insight ?? null, opener: unlocked.get(lead.id)?.opener ?? null }));
-  const all = [...keywordLeads(q, lang), ...matched];
+  const keyword = keywordLeads(q, lang).map(lead => account?.status === 'suspended' ? { ...lead, insight: null, opener: null } : lead);
+  const all = [...keyword, ...matched];
   const visible = all.slice(0, leadCardLimit(access));
   const script = aiScript ?? (generated ? videoScript(generated.topic, lang, generated.seed) : []);
   // Live AI writing runs on the server for signed-in members only.
@@ -351,7 +352,7 @@ function Index() {
           <span className="region-title"><MapPin size={15} />{tx('regionLabel')}{lang !== 2 && ' (Target Region)'}</span>
           <div className="region-options">{regions.map(item => <button type="button" key={item.key} className={region.key === item.key ? 'selected' : ''} aria-pressed={region.key === item.key} disabled={!hydrated} onClick={() => setSearch({ rg: item.key })}>{regionLabel(item, lang)}</button>)}</div>
         </div>
-        <div className="crawler-badge" role="status"><span className="status-dot" />{tx('crawlerBadge')}</div>
+        <div className="crawler-badge" role="status"><span className="status-dot" />{tx('crawlerBadge')}<span className="source-demo">{tr('sample')}</span></div>
         <div className="engine-strip"><strong>{tx('engine')}</strong><span>{tx('engineSub')}</span><ol>{stepKeys.map(key => <li key={key}>{tx(key)}</li>)}</ol></div>
         <div className="filter-row">
           <div className="filter-tabs"><button type="button" className={ind ? '' : 'selected'} onClick={() => setSearch({ ind: '' })}><Globe2 size={14} /> {tr('all')}</button>{industries.map(key => <button type="button" className={ind === key ? 'selected' : ''} key={key} onClick={() => setSearch({ ind: key })}>{industryNames[key as Industry][lang]}</button>)}</div>

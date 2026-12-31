@@ -160,5 +160,6 @@
  "edit": "编辑",
  "adminDenied": "此帐号没有管理权限。",
  "loading": "加载中…",
- "tryAgain": "操作失败，请再试一次。"
+ "tryAgain": "操作失败，请再试一次。",
+ "currentPass": "当前密码"
 }

@@ -160,5 +160,6 @@
  "edit": "Edit",
  "adminDenied": "This account does not have admin access.",
  "loading": "Loading…",
- "tryAgain": "Action failed. Please try again."
+ "tryAgain": "Action failed. Please try again.",
+ "currentPass": "Current password"
 }

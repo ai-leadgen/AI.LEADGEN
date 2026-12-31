@@ -6,6 +6,14 @@
 - [x] PayPal test-mode subscriptions for all eight plans: plans created in the test account, PayPal button in checkout, paid members unlock the whole buyer pool, account panel with next charge and two-step cancel (access kept until the paid period ends), in-app renewal notice from three days before a charge, signed PayPal notifications keep status current.
 - [ ] Owner to complete one full test purchase and cancellation with a PayPal sandbox buyer account (approval inside PayPal's window could not be automated).
 - [ ] Going live: link a live PayPal account, set PAYPAL_TEST_MODE to false in src/lib/billing.ts, register the PayPal notification address for the live account and store its id as PAYPAL_WEBHOOK_ID. Plans are recreated automatically for the new account.
-- [ ] Email renewal reminder three days before each charge needs a sender domain; only the in-app notice exists. Finance dashboard still shows sample figures, not real subscriptions. Plan switching requires cancelling first. Live sales also require a permitted live lead source.
+- [ ] Email renewal reminder three days before each charge needs a sender domain; only the in-app notice exists. Plan switching requires cancelling first. Live sales also require a permitted live lead source.
 - [x] Confirmed real member access, live AI script generation and copy, admin password access and isolation, and sign-out with a temporary confirmed test account.
 - [ ] Google provider sign-in and real sign-up email delivery: Google is enabled and its button is present, but the provider flow and receipt of confirmation email need the owner to check with their account.
+
+- [x] Stacked equal-width bilingual header, seven region controls with local sample budgets/pain points and three-step guide, desktop 3x2 monthly grid and annual pair.
+- [x] Two securely provisioned owner accounts; both real sign-ins checked, free full lead access and gold admin button. Footer lock and server-side denial of ordinary members/fake passes checked.
+- [x] Name/email/password registration form, resend confirmation state, preview six-digit simulation; My Account profile edits persisted and ordinary member isolation checked.
+- [ ] Password changes: form uses current_password and new password correctly, but Lovable Cloud Auth /user returns 500 unexpected_failure; logs confirm a service panic. Needs the Auth service fixed, not an admin bypass.
+- [x] Contact form saved and owner notification sent (one test email confirmed); nine owner admin modules with member search, ticket reply/reopen, categories, statistics, retention settings, live subscription-derived finance and announcement publish/edit/delete ticker.
+- [x] Terms, Privacy, Refund & Cancellation and Membership Plans links. Policy drafts require owner/legal review before commercial launch.
+- [ ] The million-channel crawler and regional buyer counts are requested display figures, not connected live inventory. A permitted live data source is still required.

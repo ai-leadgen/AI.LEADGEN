@@ -12,7 +12,7 @@ type Props = { lang: Language; profile: Profile; notify: (text: string, ok: bool
 /** My Account: the member's own profile and password. */
 export function AccountPanel({ lang, profile, notify, onSaved }: Props) {
   const [form, setForm] = useState(profile);
-  const [pass, setPass] = useState({ next: '', again: '' });
+  const [pass, setPass] = useState({ current: '', next: '', again: '' });
   const save = useServerFn(saveMyProfile);
   const saving = useMutation({
     mutationFn: () => save({ data: form }),
@@ -20,8 +20,8 @@ export function AccountPanel({ lang, profile, notify, onSaved }: Props) {
     onError: () => notify(x('tryAgain', lang), false),
   });
   const changing = useMutation({
-    mutationFn: async () => (await supabase.auth.updateUser({ password: pass.next })).error === null,
-    onSuccess: ok => { notify(x(ok ? 'passChanged' : 'passFail', lang), ok); if (ok) setPass({ next: '', again: '' }); },
+    mutationFn: async () => (await supabase.auth.updateUser({ password: pass.next, current_password: pass.current })).error === null,
+    onSuccess: ok => { notify(x(ok ? 'passChanged' : 'passFail', lang), ok); if (ok) setPass({ current: '', next: '', again: '' }); },
     onError: () => notify(x('passFail', lang), false),
   });
   const set = (key: keyof Profile) => (e: { target: { value: string } }) => setForm(f => ({ ...f, [key]: e.target.value }));
@@ -45,6 +45,7 @@ export function AccountPanel({ lang, profile, notify, onSaved }: Props) {
     </form>
     <form className="stack-form" onSubmit={e => { e.preventDefault(); if (!changing.isPending) changePassword(); }}>
       <h4 className="dashboard-heading">{x('changePass', lang)}</h4>
+      <input className="dialog-input" type="password" autoComplete="current-password" aria-label={x('currentPass', lang)} placeholder={x('currentPass', lang)} value={pass.current} onChange={e => setPass(p => ({ ...p, current: e.target.value }))} />
       <input className="dialog-input" type="password" autoComplete="new-password" aria-label={x('newPass', lang)} placeholder={x('newPass', lang)} value={pass.next} onChange={e => setPass(p => ({ ...p, next: e.target.value }))} />
       <input className="dialog-input" type="password" autoComplete="new-password" aria-label={x('confirmPass', lang)} placeholder={x('confirmPass', lang)} value={pass.again} onChange={e => setPass(p => ({ ...p, again: e.target.value }))} />
       <button className="button-outline" type="submit" disabled={changing.isPending}>{changing.isPending && <LoaderCircle className="spin" size={14} />}{x('changePass', lang)}</button>
