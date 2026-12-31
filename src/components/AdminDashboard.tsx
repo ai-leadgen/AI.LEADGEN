@@ -5,7 +5,7 @@ import { BellRing, LoaderCircle, Mail, Search, Trash2 } from 'lucide-react';
 import { industries, industryNames, isAnnual, monthlyRevenue, planNames, prices, reminderDate, t, usd, type Industry, type Language } from '@/lib/content';
 import { x, type XKey } from '@/lib/i18n';
 import { adminAct, adminMembers, loadAdmin, type AdminAction } from '@/lib/admin.functions';
-import type { AdminData, Ticket } from '@/lib/admin.server';
+import type { AdminData, Member, Ticket } from '@/lib/admin.server';
 
 type Props = { lang: Language; token: string | null; builtIn: { id: number; title: string; ind: Industry | null }[] };
 const tabs: XKey[] = ['aOverview', 'aMembers', 'aLeads', 'aPrivacy', 'aTickets', 'aCategories', 'aStats', 'aFinance', 'aAnnounce'];
@@ -78,7 +78,7 @@ function MembersTab({ lang, pass, run, date }: { lang: Language; pass: string | 
   const list = useServerFn(adminMembers);
   const members = useQuery({ queryKey: ['admin', 'members', pass, search, page], queryFn: () => list({ data: { token: pass, search, page } }), placeholderData: keepPreviousData });
   const found = members.data;
-  const result = found && 'members' in found ? found : null;
+  const result = found && found.status === 'ok' ? found as { members: Member[]; total: number } : null;
   return <>
     <label className="search-field admin-search"><Search size={16} /><input aria-label={tx('searchMember')} placeholder={tx('searchMember')} value={search} maxLength={80} onChange={e => { setSearch(e.target.value); setPage(0); }} /></label>
     <div className="finance-table"><table><thead><tr><th>Email</th><th>{tx('name')}</th><th>{tx('joined')}</th><th>{tx('planTier')}</th><th>{tx('status')}</th></tr></thead><tbody>
