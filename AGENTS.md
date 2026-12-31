@@ -37,3 +37,4 @@ use the editor.
 
 - Full buyer scripts stay in server-only data modules; the public pool returns teasers, verified members receive their allowed subset, and the explicitly public preview flow returns sample scripts only. This keeps real sign-in separate from demo content.
 - Admin figures are returned only by a server password check with a 12-character minimum and private attempt counters; no admin password or figures ship in the public page bundle. This prevents a hidden button from serving as authorization.
+- PayPal is the source of truth for subscriptions: the server creates them, re-reads them from PayPal on approval, cancellation and every signed webhook, and only then writes the member's row; the browser never writes billing state. This keeps paid access from being forged or rolled back by out-of-order events.

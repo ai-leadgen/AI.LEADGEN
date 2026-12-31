@@ -130,3 +130,21 @@
 .site-header .brand-name{white-space:nowrap}
 @media(max-width:640px){.site-header .brand-text{gap:6px}.site-header .brand-name{font-size:16px}}
 @media(max-width:400px){.site-header .brand-name{font-size:13px}.header-inner{gap:7px}.header-actions{gap:6px}}
+.sub-panel{display:grid;justify-items:center;gap:9px;width:100%;border:1px solid var(--border);background:var(--background);border-radius:9px;padding:4px 16px 16px;font-size:12px;line-height:1.8}
+.sub-panel .dashboard-heading{margin:14px 0 2px}
+.sub-panel p{color:var(--muted-foreground)}
+.sub-panel small{font-size:10px;color:var(--muted-foreground)}
+.sub-panel .dates{display:grid;gap:3px;color:var(--muted-foreground);font-size:11px}
+.sub-panel .dates span{display:flex;align-items:center;justify-content:center;gap:5px}
+.sub-status{font-size:11px;font-weight:700;border-radius:20px;padding:3px 11px;color:var(--emerald);background:var(--emerald-soft)}
+.sub-status.is-ending,.sub-status.is-ended{color:var(--muted-foreground);background:var(--secondary)}
+.sub-status.is-pastDue{color:var(--destructive);background:color-mix(in oklch,var(--destructive) 10%,transparent)}
+.button-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;border-radius:6px;padding:11px 20px;font-size:12px;font-weight:600;color:var(--destructive);background:color-mix(in oklch,var(--destructive) 8%,transparent);border:1px solid var(--destructive)}
+.paypal-holder{margin-top:12px;min-height:50px;position:relative;z-index:0}
+.paypal-loading{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:var(--muted-foreground);padding:12px 0}
+.checkout-total{font-size:13px;margin-top:16px;text-align:center}
+.checkout-total b{color:var(--primary)}
+.sub-note{display:grid;gap:11px;margin-top:15px;border:1px solid var(--gold-border);background:var(--gold-soft);border-radius:8px;padding:14px;font-size:12px;line-height:1.8}
+.renew-bar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--gold-soft);border-bottom:1px solid var(--gold-border);color:var(--foreground);font-size:12px;text-align:center}
+.renew-bar svg{color:var(--primary)}
+.renew-bar button{background:none;border:1px solid var(--gold-border);border-radius:5px;color:var(--primary);font-size:11px;padding:4px 10px}

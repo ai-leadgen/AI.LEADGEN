@@ -23,7 +23,7 @@ export function teaserLeads(lang: Language): LeadTeaser[] {
   });
 }
 
-/** The full insight and script for the leads a verified free member unlocks. */
-export function memberLeads(lang: Language): LeadSecret[] {
-  return order.slice(0, MEMBER_LEADS).flatMap(i => { const text = row(lang, i); return text ? [{ id: i + 1, insight: text.k, opener: text.s }] : []; });
+/** The full insight and script for the leads a member unlocks: 25 for free members, the whole pool for paying ones. */
+export function memberLeads(lang: Language, paid = false): LeadSecret[] {
+  return order.slice(0, paid ? order.length : MEMBER_LEADS).flatMap(i => { const text = row(lang, i); return text ? [{ id: i + 1, insight: text.k, opener: text.s }] : []; });
 }

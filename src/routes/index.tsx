@@ -12,6 +12,9 @@ import { openAdminDashboard } from '@/lib/admin.functions';
 import type { AdminDashboard } from '@/lib/admin.server';
 import { generateVideoScript } from '@/lib/video-script.functions';
 import { isPreviewHost } from '@/lib/preview-host';
+import { billingState, canSubscribe, hasPaidAccess, PAYPAL_TEST_MODE, renewalNoticeDue, type BillingState } from '@/lib/billing';
+import { cancelMySubscription, confirmPlanSubscription, getMySubscription, startPlanSubscription } from '@/lib/billing.functions';
+import { PayPalSubscribeButton } from '@/components/PayPalSubscribeButton';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import logoAsset from '@/assets/leadgen-logo.png.asset.json';
@@ -39,6 +42,7 @@ const locales = ['zh-TW', 'zh-CN', 'en-US', 'ja-JP', 'ko-KR'];
 const agoLabels = ['分鐘前', '分钟前', 'min ago', '分前', '분 전'];
 const currency = (amount: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
 const SCRIPT_COPY_ID = -1;
+const statusKeys: Record<Exclude<BillingState, 'none'>, CopyKey> = { active: 'stActive', ending: 'stEnding', pastDue: 'stPastDue', ended: 'stEnded' };
 const GoogleLogo = () => <svg aria-hidden="true" width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" /><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" /><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" /><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" /></svg>;
 
 function Index() {
@@ -63,6 +67,7 @@ function Index() {
   const [adminError, setAdminError] = useState<'wrong' | 'locked' | 'setup' | null>(null);
   const [dash, setDash] = useState<AdminDashboard | null>(null);
   const [canceled, setCanceled] = useState<number[]>([]);
+  const [cancelAsk, setCancelAsk] = useState(false);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const scriptTimer = useRef<number | undefined>(undefined);
@@ -78,7 +83,13 @@ function Index() {
   const fetchMemberLeads = useServerFn(getMemberLeads);
   const fetchPreviewLeads = useServerFn(getPreviewMemberLeads);
   const access = member !== null || previewMember !== null;
-  const secrets = useQuery({ queryKey: ['member-leads', lang, member?.id ?? previewMember], queryFn: () => member ? fetchMemberLeads({ data: { lang } }) : fetchPreviewLeads({ data: { lang } }), enabled: access, staleTime: Infinity });
+  // The member's PayPal subscription, as last confirmed with PayPal by the server.
+  const fetchSubscription = useServerFn(getMySubscription);
+  const subQuery = useQuery({ queryKey: ['subscription', member?.id], queryFn: () => fetchSubscription(), enabled: member !== null });
+  const sub = member ? subQuery.data ?? null : null;
+  const billing = billingState(sub);
+  const paid = hasPaidAccess(billing);
+  const secrets = useQuery({ queryKey: ['member-leads', lang, member?.id ?? previewMember, paid], queryFn: () => member ? fetchMemberLeads({ data: { lang } }) : fetchPreviewLeads({ data: { lang } }), enabled: access, staleTime: Infinity });
 
   const role = Number(search.role ?? -1);
   const ind = industries.find(key => key === search.ind);
@@ -106,6 +117,28 @@ function Index() {
     },
     onError: () => setAdminError('locked'),
   });
+  const startSub = useServerFn(startPlanSubscription);
+  const confirmSub = useServerFn(confirmPlanSubscription);
+  const cancelSub = useServerFn(cancelMySubscription);
+  const refreshBilling = () => queryClient.invalidateQueries({ queryKey: ['subscription'] });
+  const cancelling = useMutation({
+    mutationFn: () => cancelSub(),
+    onSuccess: async result => { setCancelAsk(false); await refreshBilling(); notify(tr(result.status === 'ok' ? 'cancelDone' : 'tryLater'), result.status === 'ok'); },
+    onError: () => notify(tr('tryLater'), false),
+  });
+  // PayPal's button asks the server for a subscription to approve; nothing is charged before approval.
+  async function createPayPalSubscription() {
+    const result = await startSub({ data: { plan } });
+    if (result.status === 'ok') return result.id;
+    if (result.status === 'exists') await refreshBilling();
+    throw new Error(result.status);
+  }
+  async function subscriptionApproved(id: string) {
+    const result = await confirmSub({ data: { id } }).catch(() => ({ status: 'error' as const }));
+    await refreshBilling();
+    if (result.status === 'error') return notify(tr('payFail'), false);
+    notify(tr(result.status === 'ok' ? 'paySuccess' : 'payWaiting'), true); setModal('member');
+  }
   const generating = templateLoading || liveScript.isPending;
 
   useEffect(() => {
@@ -183,21 +216,20 @@ function Index() {
   async function signOut() {
     await queryClient.cancelQueries({ queryKey: ['member-leads'] });
     queryClient.removeQueries({ queryKey: ['member-leads'] });
+    queryClient.removeQueries({ queryKey: ['subscription'] });
     await supabase.auth.signOut();
     setPreviewMember(null);
     setAiScript(null);
   }
-  function confirmPlan() {
-    if (member) return notify(tr('payPending'), false);
-    notify(tr('needMember'), false); setModal('member');
-  }
+  function confirmPlan() { notify(tr('needMember'), false); setModal('member'); }
   function closeModal() {
     if (modal === 'dashboard') { setDash(null); setCanceled([]); }
-    setModal(null); setAdminError(null); setAdminPass('');
+    setModal(null); setAdminError(null); setAdminPass(''); setCancelAsk(false);
   }
   const packText = (lead: LeadView) => `${lead.title}\n\n【${tr('pain')}】\n${lead.pain}\n\n【${tr('insight')}】\n${lead.insight ?? ''}\n\n【${tr('opener')}】\n${lead.opener ?? ''}`;
   const scriptText = () => script.map(part => `【${tr(part.key)}】\n${tr('shot')}：${part.shot}\n${part.line}`).join('\n\n');
   const formatDate = (date: Date) => date.toLocaleDateString(locales[lang], { month: 'short', day: 'numeric' });
+  const longDate = (value: string | Date) => new Date(value).toLocaleDateString(locales[lang], { year: 'numeric', month: 'short', day: 'numeric' });
   const period = (i: number) => tr(isAnnual(i) ? 'year' : 'month');
   const modalTitle = modal === 'member' ? tr('login') : modal === 'video' ? tr('studio') : modal === 'admin' ? tr('admin') : modal === 'dashboard' ? `👑 ${tr('dashboard')}` : modal === 'checkout' ? tr('checkout') : modal === 'install' ? tr('install') : modal ? tr(modal) : '';
   const modalNote = modal === 'member' ? tr('memberSub') : modal === 'dashboard' ? tr('demoNotice') : modal === 'checkout' ? tr('checkoutSub') : modal === 'video' ? tr(member ? 'liveAi' : 'template') : modal === 'terms' || modal === 'privacy' || modal === 'refund' ? tr('legalDraft') : '';
@@ -262,6 +294,7 @@ function Index() {
         <button type="button" className="login-button" aria-label={tr(access ? 'account' : 'login')} disabled={!hydrated} onClick={() => setModal('member')}>{access ? <CircleCheck size={15} /> : <Users size={15} />}<span>{tr(access ? 'account' : 'login')}</span></button>
       </div>
     </div></header>
+    {sub && sub.nextBillingAt && renewalNoticeDue(sub) && <div className="renew-bar" role="status" data-testid="renew-bar"><BellRing size={15} /><span>{tr('renewSoon').replace('{p}', planNames[sub.plan] ?? '').replace('{d}', longDate(sub.nextBillingAt)).replace('{a}', usd(prices[sub.plan] ?? 0))}</span><button type="button" onClick={() => setModal('member')}>{tr('manage')}</button></div>}
     <main id="top">
       <section className="hero"><div className="hero-grid" /><div className="hero-content"><div className="hero-eyebrow"><span className="status-dot" /><span>{tr('eyebrow')}</span><ArrowUpRight size={13} /></div><h1>{tr('headline1')}<br />{tr('headline2')}<span className="gold-line">{tr('headline3')}</span></h1><p className="hero-intro">{tr('intro')}</p><div className="hero-ctas"><a className="button-gold" href="#buyers"><Zap size={17} fill="currentColor" />{tr('cta')}<ArrowRight size={17} /></a><a className="button-outline" href="#pricing">{tr('cta2')}<ArrowUpRight size={16} /></a></div><div className="hero-benefits">{(['noCard', 'five', 'market'] as CopyKey[]).map(key => <span key={key}><CircleCheck size={13} />{tr(key)}</span>)}</div></div>
         <div className="floating-signal signal-left"><Target size={19} /><span>{tr('intent')}<strong>94<span>/100</span><TrendingUp size={16} /></strong><small>{tr('intent')}</small></span></div><div className="floating-signal signal-right"><ShieldCheck size={21} /><span>{tr('five')}<small>{tr('market')}</small></span><span className="signal-check"><Check size={13} /></span></div>
@@ -287,17 +320,32 @@ function Index() {
         <div className="pricing-heading"><div className="section-kicker">{tr('eyebrow')}</div><h2>{tr('priceTitle')}</h2><p>{tr('priceSub')}</p></div>
         <div className="plan-group"><h3 className="plan-group-title">{tr('monthly')}</h3><div className="pricing-grid cols-3">{[0, 1, 2, 3, 4, 5].map(planCard)}</div></div>
         <div className="plan-group"><h3 className="plan-group-title">{tr('annual')}<span>{featureText.discount[lang]}</span></h3><div className="pricing-grid cols-2">{[6, 7].map(planCard)}</div></div>
-        <div className="billing-legal"><ShieldCheck size={18} /><div><p>{tr('billing')}</p><small>{tr('demoNotice')}</small></div></div>
+        <div className="billing-legal"><ShieldCheck size={18} /><div><p>{tr('billing')}</p>{PAYPAL_TEST_MODE && <small>{tr('testNotice')}</small>}</div></div>
       </section>
     </main>
     <footer className="site-footer"><div className="footer-top section-container"><div className="brand"><span className="brand-text"><strong className="brand-name">AI LeadGen</strong><small>{tr('footer')}</small></span></div><div className="footer-links">{(['terms', 'privacy', 'refund'] as const).map(key => <button type="button" key={key} onClick={() => setModal(key)}>{tr(key)}</button>)}</div></div><div className="footer-bottom section-container"><span>© 2026 AI LeadGen（JUI-KUANG CHU）</span><span><span className="status-dot" />{tr('sample')} · USD<button type="button" className="admin-lock" aria-label="Admin" disabled={!hydrated} onClick={() => setModal('admin')}><LockKeyhole size={11} /></button></span></div></footer>
 
     <Dialog open={modal !== null} onOpenChange={open => { if (!open) closeModal(); }}>
-      <DialogContent closeLabel={tr('close')} className={`app-dialog ${modal === 'dashboard' ? 'dashboard-dialog' : ''}`}>
+      <DialogContent closeLabel={tr('close')} onInteractOutside={e => { if (modal === 'checkout') e.preventDefault(); }} className={`app-dialog ${modal === 'dashboard' ? 'dashboard-dialog' : ''}`}>
         <DialogTitle className="dialog-title">{modalTitle}</DialogTitle>
         <DialogDescription>{modalNote}</DialogDescription>
         {modal === 'member' && (access
-          ? <div className="member-card"><span className="lock-icon"><MailCheck size={21} /></span><strong>{member?.email ?? previewMember}</strong><span className="verified-badge"><CircleCheck size={13} />{tr(member ? 'verifiedMember' : 'previewMember')}</span><button type="button" className="button-outline" onClick={signOut}>{tr('signOut')}</button></div>
+          ? <div className="member-card"><span className="lock-icon"><MailCheck size={21} /></span><strong>{member?.email ?? previewMember}</strong><span className="verified-badge"><CircleCheck size={13} />{tr(member ? 'verifiedMember' : 'previewMember')}</span>
+            {member && <div className="sub-panel" data-testid="subscription">
+              <h4 className="dashboard-heading">{tr('mySub')}</h4>
+              {subQuery.isPending ? <LoaderCircle className="spin" size={16} /> : !sub || billing === 'none' ? <p>{tr('noSub')}</p> : <>
+                <strong>{planNames[sub.plan]} · {usd(prices[sub.plan] ?? 0)} USD {period(sub.plan)}</strong>
+                <span className={`sub-status is-${billing}`}>{tr(statusKeys[billing])}</span>
+                {billing === 'active' && sub.nextBillingAt && <div className="dates"><span>{tr('nextCharge')} {longDate(sub.nextBillingAt)}</span><span><BellRing size={12} />{tr('remindOn')} {longDate(reminderDate(new Date(sub.nextBillingAt)))}</span></div>}
+                {billing === 'ending' && sub.paidThrough && <p>{tr('accessUntil').replace('{d}', longDate(sub.paidThrough))}</p>}
+                {billing === 'pastDue' && <p>{tr('pastDueHelp')}</p>}
+                {(billing === 'active' || billing === 'pastDue') && (cancelAsk
+                  ? <button type="button" className="button-danger" disabled={cancelling.isPending} onClick={() => cancelling.mutate()}>{cancelling.isPending && <LoaderCircle className="spin" size={14} />}{tr('confirmCancel')}</button>
+                  : <button type="button" className="button-outline" onClick={() => setCancelAsk(true)}>{tr('cancelShort')}</button>)}
+              </>}
+              {PAYPAL_TEST_MODE && <small>{tr('testNotice')}</small>}
+            </div>}
+            <button type="button" className="button-outline" onClick={signOut}>{tr('signOut')}</button></div>
           : pending
             ? <form className="member-box" onSubmit={e => { e.preventDefault(); verifyCode(); }}>
               <div className="code-banner" role="status" data-testid="code-banner"><MailCheck size={18} /><span>{tr('codeBanner')} <b>{pending.code}</b></span></div>
@@ -326,8 +374,13 @@ function Index() {
           <div className="plan-features checkout-features">{planFeatures(plan, lang).map(feature => <span key={feature}><Check size={14} />{feature}</span>)}</div>
           <h4 className="dashboard-heading">{tr('rules')}</h4>
           <p className="checkout-rules">{tr('billing')}</p>
-          <button type="button" className="button-gold dialog-submit" onClick={confirmPlan}>{tr('confirmPay')} · {usd(prices[plan] ?? 0)} USD {period(plan)}</button>
-          <p className="dialog-bottom"><ShieldCheck size={13} />{tr('demoNotice')}</p>
+          {!member
+            ? <button type="button" className="button-gold dialog-submit" onClick={confirmPlan}>{tr('confirmPay')} · {usd(prices[plan] ?? 0)} USD {period(plan)}</button>
+            : subQuery.isPending ? <p className="paypal-loading" role="status"><LoaderCircle className="spin" size={15} />{tr('payLoading')}</p>
+              : canSubscribe(billing)
+                ? <><p className="checkout-total">{tr('confirmPay')} · <b>{usd(prices[plan] ?? 0)} USD {period(plan)}</b></p><PayPalSubscribeButton key={plan} create={createPayPalSubscription} onApproved={subscriptionApproved} onStopped={() => notify(tr('payFail'), false)} loadingLabel={tr('payLoading')} /></>
+                : <div className="sub-note" role="status"><p>{tr('alreadySub')}</p><button type="button" className="button-outline" onClick={() => setModal('member')}>{tr('manage')}</button></div>}
+          {PAYPAL_TEST_MODE && <p className="dialog-bottom"><ShieldCheck size={13} />{tr('testNotice')}</p>}
         </div>}
         {modal === 'video' && <div>
           <label className="input-label" htmlFor="industry">{tr('industry')}</label>
@@ -360,7 +413,7 @@ function Index() {
         {modal === 'install' && <p className="legal-text">{tr('installHelp')}</p>}
         {modal === 'terms' && <p className="legal-text">{tr('termsBody')}</p>}
         {modal === 'privacy' && <p className="legal-text">{tr('privacyBody')}</p>}
-        {modal === 'refund' && <div className="legal-text"><p>{tr('billing')}</p><p>{tr('demoNotice')}</p></div>}
+        {modal === 'refund' && <div className="legal-text"><p>{tr('billing')}</p>{PAYPAL_TEST_MODE && <p>{tr('testNotice')}</p>}</div>}
       </DialogContent>
     </Dialog>
     {toast && <div className={toast.ok ? 'toast' : 'toast is-error'} role="status">{toast.ok && <CircleCheck size={17} />}{toast.text}</div>}

@@ -3,6 +3,9 @@
 - [x] Email/password and Google sign-in; simulated 6-digit preview verification explicitly separate from real accounts and billed AI.
 - [x] Owner chose preview-only simulated 6-digit verification for now; real sign-up keeps the emailed confirmation link.
 - [x] PayPal test account linked; subscription API access verified without creating charges.
-- [ ] PayPal subscription checkout, paid lead entitlements, actual subscription cancellation and email/in-app billing reminders remain unconnected. Live sales also require a permitted live lead source; current checkout, buyer pool and finance dashboard are clearly labelled samples.
+- [x] PayPal test-mode subscriptions for all eight plans: plans created in the test account, PayPal button in checkout, paid members unlock the whole buyer pool, account panel with next charge and two-step cancel (access kept until the paid period ends), in-app renewal notice from three days before a charge, signed PayPal notifications keep status current.
+- [ ] Owner to complete one full test purchase and cancellation with a PayPal sandbox buyer account (approval inside PayPal's window could not be automated).
+- [ ] Going live: link a live PayPal account, set PAYPAL_TEST_MODE to false in src/lib/billing.ts, register the PayPal notification address for the live account and store its id as PAYPAL_WEBHOOK_ID. Plans are recreated automatically for the new account.
+- [ ] Email renewal reminder three days before each charge needs a sender domain; only the in-app notice exists. Finance dashboard still shows sample figures, not real subscriptions. Plan switching requires cancelling first. Live sales also require a permitted live lead source.
 - [x] Confirmed real member access, live AI script generation and copy, admin password access and isolation, and sign-out with a temporary confirmed test account.
 - [ ] Google provider sign-in and real sign-up email delivery: Google is enabled and its button is present, but the provider flow and receipt of confirmation email need the owner to check with their account.
